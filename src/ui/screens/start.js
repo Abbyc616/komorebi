@@ -1,7 +1,7 @@
 // Loading, title, main menu and pause.
-import { h } from '../dom.js';
+import { h, icon, points } from '../dom.js';
 import { t } from '../lang.js';
-import { wordmark } from '../brand.js';
+import { wordmark, ICONS } from '../brand.js';
 import { MODES, TIPS } from '../data.js';
 import { entry, hints } from '../widgets.js';
 import { createLeaves } from '../leaves.js';
@@ -40,31 +40,38 @@ function list(items, line) {
 
 /** data: { focus: index of the entry that gets the focus } */
 export function menu(ctx, { focus = 0 } = {}) {
-  const line = h('p.line'), l = ctx.lanterns();
+  const line = h('p.line'), l = ctx.lanterns(), lv = ctx.levels();
+  const levelText = lv.cleared.length ? `${t('{0} of {1} levels cleared.', lv.cleared.length, lv.total)} ${t('Every level is harder than the last.')}` : t(MODES.level.text) + '.';
   const nav = list([
     [MODES.free.name, () => ctx.go('conditions', { mode: 'free' }), l.total ? t('{0}. {1} of {2} lanterns found.', t(MODES.free.text), l.found, l.total) : t(MODES.free.text) + '.'],
     [MODES.time.name, () => ctx.go('routes', { mode: 'time' }), t(MODES.time.text) + '.'],
     [MODES.drift.name, () => ctx.go('routes', { mode: 'drift' }), t(MODES.drift.text) + '.'],
-    ['Garage', () => ctx.go('garage'), 'Paint and rims for your Hayate.'],
+    [MODES.level.name, () => ctx.go('levels'), levelText],
+    ['Garage', () => ctx.go('garage'), 'Cars, paint, seats and rims. Coins on the road pay for them.'],
+    ['Profile', () => ctx.go('profile'), 'Clothes, hair and gender of the driver.'],
     ['Settings', () => ctx.go('settings'), 'Graphics, camera, sound and controls.'],
   ], line);
-  const el = h('section.screen.s-menu', { 'aria-label': 'Main menu' }, h('div.word', { html: wordmark() }), h('div.foot', {}, nav, line), hints(['ok', 'Select']));
+  const el = h('section.screen.s-menu', { 'aria-label': 'Main menu' }, h('div.word', { html: wordmark() }),
+    h('p.wallet.s-wallet', { 'aria-label': 'Coins' }, icon(ICONS.coin), h('span', {}, points(ctx.coins()))),
+    h('div.foot', {}, nav, line), hints(['ok', 'Select']));
   return { el, first: nav.children[focus], back: () => ctx.go('title') };
 }
 
-/** data: { mode, name } name = route or place shown under the title */
-export function pause(ctx, { mode = 'free', name = '' } = {}) {
+/** data: { mode, name, level } name = route or place shown under the title, level = level id */
+export function pause(ctx, { mode = 'free', name = '', level } = {}) {
   const items = [
     ['Resume', () => ctx.emit('resume')],
     mode === 'free' ? ['Weather and light', () => ctx.go('conditions', { mode, from: 'pause' })] : ['Restart', () => ctx.send('restart')],
     ['Back to the lane', () => ctx.emit('reset')],
     ['Photo mode', () => ctx.emit('photo', { open: true })],
     ['Settings', () => ctx.go('settings', { from: 'pause' })],
-    mode !== 'free' && ['Other route', () => { ctx.emit('quit', { to: 'routes' }); ctx.go('routes', { mode }); }],
+    mode === 'level' ? ['Levels', () => { ctx.emit('quit', { to: 'levels' }); ctx.go('levels', { level }); }]
+      : mode !== 'free' && ['Other route', () => { ctx.emit('quit', { to: 'routes' }); ctx.go('routes', { mode }); }],
     ['To the main menu', () => { ctx.emit('quit', { to: 'menu' }); ctx.go('menu'); }],
   ].filter(Boolean);
   const next = mode === 'free' && ctx.nextLantern()?.hint;
+  const sub = level ? `${t('Level {0}', level)}${name ? ` · ${t(name)}` : ''}` : name || t(MODES[mode].name);
   const el = h('section.screen.s-pause', { 'aria-label': 'Pause' },
-    h('header', {}, h('h1', {}, 'Pause'), h('p.sub', {}, name || MODES[mode].name), next && h('p.hint-line', {}, t('Next lantern: {0}', t(next)))), h('div.foot', {}, list(items)), hints(['ok', 'Select'], ['back', 'Resume']));
+    h('header', {}, h('h1', {}, 'Pause'), h('p.sub', {}, sub), next && h('p.hint-line', {}, t('Next lantern: {0}', t(next)))), h('div.foot', {}, list(items)), hints(['ok', 'Select'], ['back', 'Resume']));
   return { el, back: () => ctx.emit('resume') };
 }

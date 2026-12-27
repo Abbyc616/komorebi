@@ -15,16 +15,22 @@ const turnAbout = (pivot, axis, angle) => new THREE.Matrix4().makeTranslation(..
 
 // parts: result of buildDriver(). update({ steer, look }): steer in radians about STEERING.axis (positive turns left), look = head yaw, positive left.
 export function createDriverRig(parts) {
-  const find = n => parts.find(p => p.name === n).geometry, rest = g => ({ g, p: g.attributes.position.array.slice(), n: g.attributes.normal.array.slice() });
-  const axis = V(STEERING.axis), sides = [1, -1], frames = sides.map(s => handFrame(s)), base = sides.map((s, k) => arm(s, frames[k])), cloth = rest(find('driver-pullover')), hands = [rest(find('driver-hand-left')), rest(find('driver-hand-right'))], head = parts.filter(p => p.name.startsWith('head-')).map(p => rest(p.geometry));
+  const find = n => parts.find(p => p.name === n)?.geometry, rest = g => ({ g, p: g.attributes.position.array.slice(), n: g.attributes.normal.array.slice() });
+  const axis = V(STEERING.axis), sides = [1, -1], frames = sides.map(s => handFrame(s)), base = female => sides.map((s, k) => arm(s, frames[k], female));
   // Blend weights: the torso stays, the upper arm takes over below the shoulder, the forearm behind the elbow.
-  const count = cloth.p.length / 3, W = new Float32Array(count * 2), side = new Uint8Array(count);
   const along = (q, a, b) => { const d = vec.sub(b, a), l2 = vec.dot(d, d), s = vec.dot(vec.sub(q, a), d) / l2; return [s, vec.dist(q, vec.mad(a, d, clamp(s)))]; };
-  for (let i = 0; i < count; i++) {
-    const q = [cloth.p[i * 3], cloth.p[i * 3 + 1], cloth.p[i * 3 + 2]], k = q[0] > STEERING.pivot[0] ? 0 : 1, A = base[k], [s, d] = along(q, A.S, A.E), [t, e] = along(q, A.E, A.W), near = smooth(0.10, 0.06, Math.min(d, e));
-    side[i] = k; const fore = near * smooth(-0.14, 0.14, t) * (e < d + 0.02 ? 1 : 0), upper = near * smooth(0.0, 0.5, s); W[i * 2] = Math.max(upper, fore) - fore; W[i * 2 + 1] = fore;
-  }
-  const apply = (r, mats, weight) => {
+  const makeCloth = (name, female) => {
+    const g = find(name); if (!g) return null;
+    const baseArms = base(female), r = rest(g), count = r.p.length / 3, W = new Float32Array(count * 2), side = new Uint8Array(count);
+    for (let i = 0; i < count; i++) {
+      const q = [r.p[i * 3], r.p[i * 3 + 1], r.p[i * 3 + 2]], k = q[0] > STEERING.pivot[0] ? 0 : 1, A = baseArms[k], [s, d] = along(q, A.S, A.E), [t, e] = along(q, A.E, A.W), near = smooth(0.10, 0.06, Math.min(d, e));
+      side[i] = k; const fore = near * smooth(-0.14, 0.14, t) * (e < d + 0.02 ? 1 : 0), upper = near * smooth(0.0, 0.5, s); W[i * 2] = Math.max(upper, fore) - fore; W[i * 2 + 1] = fore;
+    }
+    return { r, W, side, base: baseArms, female };
+  };
+  const cloths = [makeCloth('driver-pullover', false), makeCloth('driver-cloth-f', true)].filter(Boolean);
+  const hands = [rest(find('driver-hand-left')), rest(find('driver-hand-right'))], head = parts.filter(p => p.name.startsWith('head-')).map(p => rest(p.geometry));
+  const apply = (r, mats, weight, side, W) => {
     const P = r.g.attributes.position, N = r.g.attributes.normal, a = P.array, b = N.array;
     for (let i = 0; i < a.length; i += 3) {
       const x = r.p[i], y = r.p[i + 1], z = r.p[i + 2], u = r.n[i], v = r.n[i + 1], w = r.n[i + 2]; let px = 0, py = 0, pz = 0, nx = 0, ny = 0, nz = 0, left = 1;
@@ -42,12 +48,16 @@ export function createDriverRig(parts) {
   return {
     update({ steer = 0, look = 0 } = {}) {
       if (Math.abs(steer - lastSteer) > 1e-3) {
-        lastSteer = steer; const R = turnAbout(STEERING.pivot, axis, steer), dir = v => V(v).transformDirection(R).toArray(), upper = [], fore = [];
+        lastSteer = steer; const R = turnAbout(STEERING.pivot, axis, steer), dir = v => V(v).transformDirection(R).toArray();
         sides.forEach((s, k) => {
-          const F = frames[k], G = { p: V(F.p).applyMatrix4(R).toArray(), t: dir(F.t), o: dir(F.o), n: dir(F.n) }, A = base[k], B = arm(s, G);
-          upper.push(boneMatrix(A.S, A.E, A.W, B.S, B.E, B.W)); fore.push(boneMatrix(A.E, A.W, A.S, B.E, B.W, B.S)); apply(hands[k], [R]);
+          const F = frames[k], G = { p: V(F.p).applyMatrix4(R).toArray(), t: dir(F.t), o: dir(F.o), n: dir(F.n) };
+          for (const c of cloths) {
+            const A = c.base[k], B = arm(s, G, c.female), upper = [boneMatrix(A.S, A.E, A.W, B.S, B.E, B.W)], fore = [boneMatrix(A.E, A.W, A.S, B.E, B.W, B.S)];
+            c.mats ??= []; c.mats[0] ??= []; c.mats[1] ??= []; c.mats[0][k] = upper[0]; c.mats[1][k] = fore[0];
+          }
+          apply(hands[k], [R]);
         });
-        apply(cloth, [upper, fore], true);
+        for (const c of cloths) apply(c.r, c.mats, true, c.side, c.W);
       }
       if (Math.abs(look - lastLook) > 1e-3) { lastLook = look; const M = turnAbout(HEAD_PIVOT, UP, look); for (const h of head) apply(h, [M]); }
     },

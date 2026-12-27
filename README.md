@@ -16,7 +16,7 @@ Download `KOMOREBI.html` from the [latest release](https://github.com/Leonxlnx/k
 
 | Key | Action |
 |---|---|
-| WASD or arrows | Drive |
+| Arrows | Drive |
 | Space | Handbrake |
 | C | Camera |
 | R | Back to the lane |
@@ -44,6 +44,8 @@ High takes about half as long per picture as Ultra did in 1.0 and looks almost t
 ## What is in it
 
 - Free drive, time trial against your own ghost, drift scoring, garage and photo mode
+- Gold coins along every lane that pay for faster cars and garage customization: paint including pink and custom colours, sparkle, seat leather and rims
+- Nine timed levels that get harder every step: less time, less grip and worse weather
 - Three routes with a cedar forest, maples, a bamboo grove, a creek ford, a waterfall, shrine gates and a mountain ridge
 - Six kinds of weather and light, from sunbeams to a moonlit night
 - Twelve hidden stone lanterns

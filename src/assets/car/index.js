@@ -17,9 +17,9 @@ const plain = g => { const f = a => a.array instanceof Float32Array && !a.isInte
 export function createCar(engine, set) {
   const { M, u } = createCarMaterials(engine), root = new THREE.Group(), body = new THREE.Group(); root.name = 'car'; root.add(body);
   const add = (parent, k, geometry, flags) => { const m = new THREE.Mesh(geometry); m.name = k; m.frustumCulled = false; applyMaterial(m, M[k], { probe: false, ...flags }); m.userData.cascades = [0]; parent.add(m); return m; };
-  const moving = p => /^(driver-pullover|driver-hand|head-)/.test(p.name || ''); // the rig writes into these arrays, they must stay on their own
+  const moving = p => /^(driver-pullover|driver-cloth|driver-hand|driver-belts|driver-belt-steel|driver-buckle|head-)/.test(p.name || ''); // the rig or the profile switches these, they must stay on their own
   const attach = (parent, parts, flags = {}) => { // one mesh per material
-    const by = new Map(); for (const p of parts || []) { const k = TINTS[p.tint] || (M[p.material] ? p.material : 'dark'); if (moving(p)) { add(parent, k, plain(p.geometry), flags).userData.alone = true; continue; } if (!by.has(k)) by.set(k, []); by.get(k).push(plain(p.geometry)); }
+    const by = new Map(); for (const p of parts || []) { const k = TINTS[p.tint] || (M[p.material] ? p.material : 'dark'); if (moving(p)) { const m = add(parent, k, plain(p.geometry), flags); m.userData.alone = true; m.userData.part = p.name; continue; } if (!by.has(k)) by.set(k, []); by.get(k).push(plain(p.geometry)); }
     for (const [k, list] of by) add(parent, k, list.length > 1 ? mergeGeometries(list, false) : list[0], flags);
   };
   const driver = new THREE.Group(), cockpit = body; body.add(driver); attach(body, [...set.body, ...(set.interior || [])]); attach(driver, set.driver);
@@ -63,7 +63,22 @@ export function createCar(engine, set) {
       }
     },
     setPaint({ srgb, flake, metal }) { u.uPaint.value.set(srgb).multiplyScalar(0.8); u.uFlake.value.set(flake); u.uPaintMetal.value = metal; },
+    setSparkle(v) { u.uSparkle.value = Math.max(0, +v || 0); },
+    setSeat(srgb) { u.uSeat.value.set(srgb); },
     setRim(srgb) { u.uRim.value.set(srgb); },
+    /** Shows the chosen driver parts and paints cloth, trousers, hair and cap. */
+    setProfile(p) {
+      const female = p.gender === 'female', cloth = female ? 'driver-cloth-f' : 'driver-pullover', skin = female ? 'head-skin-f' : 'head-skin', belt = female ? '-f' : '';
+      u.uCloth.value.set(p.cloth); u.uTrousers.value.set(p.trousers); u.uHair.value.set(p.hairColor); u.uCap.value.set(p.capColor || p.cloth);
+      for (const m of driver.children) {
+        const n = m.userData.part; if (!n) continue;
+        if (n.startsWith('driver-cloth') || n === 'driver-pullover') m.visible = n === cloth;
+        else if (n === 'driver-belts' || n === 'driver-belt-steel' || n === 'driver-buckle' || n === 'driver-belts-f' || n === 'driver-belt-steel-f' || n === 'driver-buckle-f') m.visible = n === 'driver-belts' + belt || n === 'driver-belt-steel' + belt || n === 'driver-buckle' + belt;
+        else if (n === 'head-skin' || n === 'head-skin-f') m.visible = n === skin;
+        else if (n.startsWith('head-hair-')) m.visible = n === 'head-hair-' + p.hair;
+        else if (n === 'head-cap') m.visible = p.cap !== false;
+      }
+    },
   };
   return car;
 }

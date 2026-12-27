@@ -7,6 +7,7 @@ import { createTerrain, prepareTerrain, buildConifers, buildBroadleaf, buildPlan
 import { createGates } from './gates.js';
 import { createCascade } from './cascade.js';
 import { createWater } from './water.js';
+import { createCoins } from './coins.js';
 import { loadBaked } from './baked.js';
 
 /** 0.5 m heights from the 1 m grid, same cubic as layout.heightAt, so wheels and ground agree. */
@@ -98,13 +99,13 @@ export async function createWorld(engine, progress = () => {}) {
     const fresh = S.species.slice(from); await engine.warm(undefined, fresh.flatMap(s => s.lists.flatMap(l => l.meshes))); for (const s of fresh) s.hold = false; engine.planting = false;
   };
   await thicken(engine.quality, false); engine.onLevel = q => { thicken(q); };
-  props.place(layout.props, layout); createWater(engine, layout); createCascade(engine, layout, rocks.boulder);
+  props.place(layout.props, layout); createWater(engine, layout); createCascade(engine, layout, rocks.boulder); const coins = createCoins(engine, layout);
   const gates = createGates(engine, layout), C = layout.creek, brook = { near: 0, x: 0, z: 0 };
   await step(0.93, 'Light between the leaves'); engine.bakeVisibility(new Float32Array(crowns));
 
   // where the car waits in the menu: on the start lane, looking at the junction with the notice board
   const home = { x: 2.2, z: 40, heading: Math.PI }, world = {
-    layout, terrain, props, gates, home, freeStart: onLane(layout, 5, 92, Math.PI),
+    layout, terrain, props, gates, coins, home, freeStart: onLane(layout, 5, 92, Math.PI),
     medals: Object.fromEntries(layout.routes.map(r => [r.id, medals(r)])),
     update(camera, dt, t) { terrain.update(camera, dt); props.update?.(dt, { time: t, camera }); },
     setNight(v) { props.setNight?.(v); },

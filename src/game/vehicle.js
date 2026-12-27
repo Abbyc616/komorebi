@@ -83,7 +83,7 @@ const createState = () => ({
   impact: 0, impactPos: [0, 0, 0], impactKind: '', // strongest hit of this frame as velocity change in m/s, 'solid' or 'ground'
 });
 
-export function createVehicle({ spec, world, tune = TUNE }) {
+export function createVehicle({ spec, world, tune = TUNE, state: shared }) {
   const H = tune.substep, sus = tune.suspension, ty = tune.tyre, aidsT = tune.aids, g = tune.gravity;
   const cgY = spec.cgHeight, cgZ = (spec.frontWeight - 0.5) * spec.wheelbase;
   const body = new RigidBody(spec.mass, tune.body.inertia);
@@ -92,7 +92,7 @@ export function createVehicle({ spec, world, tune = TUNE }) {
   const drive = new Drivetrain(tune, wheels[RL].reachRadius);
   const contacts = new Contacts(tune, spec, body, world);
   const aids = { traction: 1, stability: 1, countersteer: 1, abs: 1 };
-  const state = createState();
+  const state = shared || createState();
 
   // Pose of the previous substep, for interpolation.
   const prev = new Float64Array(7);

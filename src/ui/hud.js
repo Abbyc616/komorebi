@@ -27,10 +27,10 @@ export function createHud({ emit, settings, onPause }) {
   const lit = h('div.lit'), dim = h('div.dim'), edge = h('div.edge', {}, lit), gearEl = h('span.gear', {}, gear);
   const speed = h('div.speed', { 'aria-hidden': 'true' }, h('p', {}, gearEl, h('span.kmh', {}, num), h('span.unit', {}, unit)), h('div.revs', {}, dim, edge));
 
-  // Timed run
-  const clock = document.createTextNode(time(0)), diff = document.createTextNode(''), run = h('i.run'), notches = h('span.notches');
+  // Timed run and levels
+  const clock = document.createTextNode(time(0)), diff = document.createTextNode(''), run = h('i.run'), notches = h('span.notches'), levelTag = h('p.leveltag');
   const diffEl = h('span.diff', {}, diff), deltaEl = h('p.delta', {}, diffEl);
-  const race = h('div.race', { 'aria-hidden': 'true' }, h('p.clock', {}, clock), h('div.way', {}, run, notches), deltaEl);
+  const race = h('div.race', { 'aria-hidden': 'true' }, levelTag, h('p.clock', {}, clock), h('div.way', {}, run, notches), deltaEl);
 
   // Drift
   const total = document.createTextNode('0'), chain = document.createTextNode(''), mult = document.createTextNode(''), left = h('i');
@@ -38,12 +38,13 @@ export function createHud({ emit, settings, onPause }) {
   const drift = h('div.drift', { 'aria-hidden': 'true' }, totalEl, chainEl, hold);
 
   const count = h('p.count', { 'aria-live': 'assertive' }), wrong = h('p.wrong', {}, icon(ICONS.turn), h('span', {}, 'Wrong way'));
+  const coinNum = document.createTextNode('0'), wallet = h('p.wallet.hud-wallet', { 'aria-label': 'Coins' }, icon(ICONS.coin), coinNum);
   const mini = createMinimap(184), pad = createTouch(emit, onPause);
-  const el = h('div.hud', {}, h('i.shade'), mini.el, speed, race, drift, count, wrong, pad.el);
+  const el = h('div.hud', {}, h('i.shade'), mini.el, speed, race, drift, wallet, count, wrong, pad.el);
 
   // Last written values
-  let kind = null, map = null, red = 0, kmh = -1, gearNow = '', hot = null, cs = -1, dcs = NaN, mode = '', chainNow = -1, multNow = -1, scoreNow = -1;
-  let revs = -1, prog = -1, holdNow = -1, wrongNow = false, countNow = null, slow = null, tShown = 0, lastT = 0, turn = false, units = '', compact = null, active = null, carX = 0, carZ = 0;
+  let kind = null, map = null, red = 0, kmh = -1, gearNow = '', hot = null, cs = -1, dcs = NaN, mode = '', chainNow = -1, multNow = -1, scoreNow = -1, coinsNow = -1;
+  let revs = -1, prog = -1, holdNow = -1, wrongNow = false, countNow = null, slow = null, tShown = 0, lastT = 0, turn = false, units = '', compact = null, active = null, carX = 0, carZ = 0, level = null, lowNow = false;
 
   function setRed(r) { red = r; dim.innerHTML = lit.innerHTML = ruler(r); }
   setRed(0.88);
@@ -62,18 +63,21 @@ export function createHud({ emit, settings, onPause }) {
     el, minimap: mini,
     setMap(m) { map = m; mini.setMap(m); },
     resetTouch: pad.reset,
+    bumpCoins() { wallet.animate([{ transform: 'scale(1.22)', filter: 'brightness(1.6)' }, { transform: 'none', filter: 'none' }], { duration: 260, easing: 'ease-out' }); },
 
-    /** kind: 'free' | 'time' | 'drift'. data: { route: id } */
+    /** kind: 'free' | 'time' | 'drift' | 'level'. data: { route: id, level: { id, n, total, limit } } */
     show(k, data = {}) {
       kind = k;
       el.dataset.kind = k || '';
+      level = data.level || null;
+      levelTag.textContent = level ? t('Level {0} / {1}', level.n ?? level.id, level.total) : '';
       const r = map?.routes.find(r => r.id === data.route) || null;
       mini.setRoute(k === 'free' ? null : r?.id);
       notches.replaceChildren(...(r ? r.marks.filter(m => m.s > 5 && m.s < r.length - 5).map(m => h('i', { style: `left:${(m.s / r.length * 100).toFixed(2)}%` })) : []));
       // Start from known values, so nothing of the last run flashes up.
-      cs = dcs = chainNow = multNow = scoreNow = prog = -1; mode = ''; countNow = null; slow = null; active = null;
-      deltaEl.classList.remove('is-on'); drift.classList.remove('is-chain'); wrong.classList.remove('is-on'); wrongNow = false; count.textContent = '';
-      total.data = '0'; clock.data = time(0); run.style.transform = 'scaleX(0)';
+      cs = dcs = chainNow = multNow = scoreNow = prog = coinsNow = -1; mode = ''; countNow = null; slow = null; active = null; lowNow = false;
+      race.classList.remove('is-low'); deltaEl.classList.remove('is-on'); drift.classList.remove('is-chain'); wrong.classList.remove('is-on'); wrongNow = false; count.textContent = '';
+      total.data = '0'; clock.data = time(k === 'level' && level ? level.limit : 0); run.style.transform = 'scaleX(0)';
     },
 
     update(s) {
@@ -90,6 +94,8 @@ export function createHud({ emit, settings, onPause }) {
       if (v !== kmh && second && (now - tShown > 60 || v === 0 || kmh < 0)) { tShown = now; kmh = v; num.data = v; }
       const g = s.gear === 0 ? 'N' : s.gear < 0 ? 'R' : s.gear;
       if (g !== gearNow) { gearNow = g; gear.data = g; }
+      const cn = Math.round(s.coins || 0);
+      if (cn !== coinsNow) { coinsNow = cn; coinNum.data = points(cn); }
 
       const max = s.rpmMax || 9000, r = (s.redline || max * 0.9) / max;
       if (Math.abs(r - red) > 0.01) setRed(r);
@@ -101,16 +107,22 @@ export function createHud({ emit, settings, onPause }) {
       carX = s.x; carZ = s.z;
       if (first) mini.update(s.x, s.z, s.heading, clamp(Math.abs(s.speed) / 60, 0, 1), s.checkpoint || 0);
 
-      if (kind === 'time' && second) {
-        const c = Math.max(0, Math.floor((s.time || 0) * 100));
+      if ((kind === 'time' || kind === 'level') && second) {
+        const timed = kind === 'level' && level ? Math.max(0, level.limit - (s.time || 0)) : (s.time || 0);
+        const c = Math.max(0, Math.floor(timed * 100));
         if (c !== cs) { cs = c; clock.data = time(c / 100); }
-        const on = s.delta != null;
-        if (on !== slow) { slow = on; deltaEl.classList.toggle('is-on', on); }
-        if (on) {
-          const d = Math.round(s.delta * 100);
-          if (d !== dcs) {
-            if ((d > 0) !== (dcs > 0) || dcs === -1) deltaEl.classList.toggle('is-slow', d > 0);
-            dcs = d; diff.data = delta(s.delta);
+        if (kind === 'level' && level) {
+          const low = timed <= 10;
+          if (low !== lowNow) { lowNow = low; race.classList.toggle('is-low', low); }
+        } else {
+          const on = s.delta != null;
+          if (on !== slow) { slow = on; deltaEl.classList.toggle('is-on', on); }
+          if (on) {
+            const d = Math.round(s.delta * 100);
+            if (d !== dcs) {
+              if ((d > 0) !== (dcs > 0) || dcs === -1) deltaEl.classList.toggle('is-slow', d > 0);
+              dcs = d; diff.data = delta(s.delta);
+            }
           }
         }
         const q = Math.round(clamp(s.progress || 0, 0, 1) * 1000) / 1000;
@@ -119,7 +131,7 @@ export function createHud({ emit, settings, onPause }) {
 
       // A chain also shows up in free driving, only without the total.
       const d = s.drift;
-      if (d && kind !== 'time') {
+      if (d && kind !== 'time' && kind !== 'level') {
         const on = d.chain > 0;
         if (on !== active) {
           active = on; drift.classList.toggle('is-chain', on);

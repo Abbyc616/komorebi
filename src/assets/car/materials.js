@@ -12,11 +12,17 @@ float dirtMask(vec3 p,vec3 n){ // a clean car only carries fine dust along its l
 void addDirt(inout Surface s,vec3 p,vec3 n,float k){ float d=dirtMask(p,n)*k; s.albedo=mix(s.albedo,vec3(.115,.082,.055),d); s.metallic*=1.-d; s.roughness=mix(s.roughness,.92,d); s.clearcoat*=1.-min(1.,d*1.35); s.f0=mix(s.f0,.03,d); }
 `;
 export function createCarMaterials(engine, { hair = true } = {}) {
-  const u = { uDirt: { value: 0.35 }, uPaint: { value: new THREE.Color(0.012, 0.0175, 0.019) }, uFlake: { value: new THREE.Color(0.105, 0.13, 0.145) }, uRim: { value: new THREE.Color(0.215, 0.200, 0.190) }, uPaintMetal: { value: 0.8 }, uBrake: { value: 0 }, uLights: { value: 1 }, uEnv: engine.probe.uEnv };
+  const u = {
+    uDirt: { value: 0.35 }, uPaint: { value: new THREE.Color(0.012, 0.0175, 0.019) }, uFlake: { value: new THREE.Color(0.105, 0.13, 0.145) }, uRim: { value: new THREE.Color(0.215, 0.200, 0.190) },
+    uSeat: { value: new THREE.Color(0.172, 0.074, 0.036) },
+    // Driver appearance, set from the profile screen.
+    uCloth: { value: new THREE.Color('#aaa291') }, uTrousers: { value: new THREE.Color('#1d1d1d') }, uHair: { value: new THREE.Color('#1d1816') }, uCap: { value: new THREE.Color('#aaa291') },
+    uPaintMetal: { value: 0.8 }, uSparkle: { value: 1 }, uBrake: { value: 0 }, uLights: { value: 1 }, uEnv: engine.probe.uEnv,
+  };
   const mk = (name, surface, o = {}) => createMaterial({
     name: 'car:' + name, dynamic: true, side: o.side || 'double', probe: false, blend: o.blend, shadow: o.shadow,
-    uniforms: { uDirt: u.uDirt, uPaint: u.uPaint, uFlake: u.uFlake, uRim: u.uRim, uPaintMetal: u.uPaintMetal, uBrake: u.uBrake, uLights: u.uLights, uEnv: u.uEnv },
-    uniformsGLSL: 'uniform vec3 uPaint,uFlake,uRim; uniform float uPaintMetal,uBrake,uLights; ', varyings: 'vec3 vOP; vec3 vON;', vertex: `void vertexObject(inout Vertex v){
+    uniforms: { uDirt: u.uDirt, uPaint: u.uPaint, uFlake: u.uFlake, uRim: u.uRim, uSeat: u.uSeat, uCloth: u.uCloth, uTrousers: u.uTrousers, uHair: u.uHair, uCap: u.uCap, uPaintMetal: u.uPaintMetal, uSparkle: u.uSparkle, uBrake: u.uBrake, uLights: u.uLights, uEnv: u.uEnv },
+    uniformsGLSL: 'uniform vec3 uPaint,uFlake,uRim,uSeat,uCloth,uTrousers,uHair,uCap; uniform float uPaintMetal,uSparkle,uBrake,uLights; ', varyings: 'vec3 vOP; vec3 vON;', vertex: `void vertexObject(inout Vertex v){
       // The corners of the tail are cut upwards behind the rear wheels, so the tyres are seen from the chase camera.
       if(v.pos.z<-1.78) v.pos.y+=.135*smoothstep(.64,.80,abs(v.pos.x))*smoothstep(-1.78,-2.06,v.pos.z)*smoothstep(.56,.24,v.pos.y);
       vOP=v.pos; vON=v.nrm; }` + (o.vertex || ''),
@@ -28,8 +34,8 @@ export function createCarMaterials(engine, { hair = true } = {}) {
     paint: mk('paint', `
       void surface(inout Surface s){ vec3 N=s.normal; float nv=saturate(dot(N,normalize(uCam-vWP))); float dist=distance(uCam,vWP);
         // metal flakes: tiny tilted mirrors, only resolved close up, otherwise they widen the base lobe
-        vec3 c=floor(vOP*900.); vec3 r=vec3(hash13(c),hash13(c+7.),hash13(c+19.))-.5; float near=smoothstep(3.4,.7,dist);
-        s.normal=normalize(N+r*.16*near); s.albedo=mix(uPaint*mix(.62,1.,smoothstep(.05,.35,luma(uPaint))),uFlake,.028+.105*pow(nv,3.))*(1.+near*.9*(hash13(c+3.)-.4)); s.metallic=uPaintMetal; s.roughness=mix(.44,.36,near);
+        vec3 c=floor(vOP*900.); vec3 r=vec3(hash13(c),hash13(c+7.),hash13(c+19.))-.5; float near=smoothstep(3.4,.7,dist); float sp=uSparkle;
+        s.normal=normalize(N+r*.16*near*min(sp,1.)); s.albedo=mix(uPaint*mix(.62,1.,smoothstep(.05,.35,luma(uPaint))),uFlake,min(.028+.105*pow(nv,3.),.45)*sp)*(1.+near*.9*(hash13(c+3.)-.4)*min(sp,1.5)); s.metallic=uPaintMetal; s.roughness=mix(.44,.36,near);
         // clearcoat with a hint of orange peel
         vec3 q=vOP*62.; vec3 peel=vec3(vnoise3(q),vnoise3(q+31.),vnoise3(q+67.))-.5; s.ccNormal=normalize(N+peel*.0045); s.clearcoat=1.; s.ccRough=.018;
         if(uWet>.35){ // beads of water
@@ -54,16 +60,18 @@ export function createCarMaterials(engine, { hair = true } = {}) {
     shell: simple('shell', 'vec3(.1)', '.5'), // stands in for everything solid where only the shape counts
     lightWhite: simple('lightWhite', 'vec3(.5)', '.3', 0, 's.emissive=vec3(1.,1.02,1.06)*(uLights>.5?9.:3.6);', { vertex: THICK }),
     lightRed: simple('lightRed', 'vec3(.075,.003,.003)', '.16', 0, 's.emissive=vec3(1.,.035,.018)*((uLights>.5?.075:.03)+uBrake*5.);', { vertex: THICK }), lightRedOff: simple('lightRedOff', 'vec3(.055,.002,.002)', '.12', 0, 's.emissive=vec3(1.,.03,.015)*uBrake*2.5;'),
-    leatherRed: mk('leatherRed', 'void surface(inout Surface s){ float g=vnoise3(vOP*420.)*.5+vnoise3(vOP*190.)*.5; float near=smoothstep(2.6,.8,distance(uCam,vWP)); s.albedo=vec3(.172,.074,.036)*mix(1.,.76+.44*g,near); s.roughness=.46+.12*g; s.sheen=.10; }'), // the key comes from the parts format, the hide is cognac
-    // Seat trim on the humps: saddle tan hide, gathered into soft folds across the roll, darker in the folds and on its underside.
-    hoopLeather: mk('hoopLeather', 'void surface(inout Surface s){ float g=vnoise3(vOP*420.)*.5+vnoise3(vOP*190.)*.5, q=vnoise3(vOP*vec3(58.,30.,34.))*.65+vnoise3(vOP*vec3(120.,64.,70.))*.35; float near=smoothstep(3.,.8,distance(uCam,vWP)), fold=smoothstep(.62,.30,q), under=smoothstep(.35,-.35,vON.y); vec3 w=vec3(vnoise3(vOP*46.),vnoise3(vOP*46.+19.),vnoise3(vOP*46.+43.))-.5; s.normal=normalize(s.normal+w*.30); s.albedo=vec3(.122,.052,.0255)*mix(1.,.78+.4*g,near)*(1.-.55*fold)*(1.-.5*under); s.ao=(1.-.35*fold)*(1.-.45*under); s.roughness=.55+.12*g; s.sheen=.05; }'),
+    leatherRed: mk('leatherRed', 'void surface(inout Surface s){ float g=vnoise3(vOP*420.)*.5+vnoise3(vOP*190.)*.5; float near=smoothstep(2.6,.8,distance(uCam,vWP)); s.albedo=uSeat*mix(1.,.76+.44*g,near); s.roughness=.46+.12*g; s.sheen=.10; }'), // the hide colour comes from the garage
+    // Seat trim on the humps: the chosen hide, gathered into soft folds across the roll, darker in the folds and on its underside.
+    hoopLeather: mk('hoopLeather', 'void surface(inout Surface s){ float g=vnoise3(vOP*420.)*.5+vnoise3(vOP*190.)*.5, q=vnoise3(vOP*vec3(58.,30.,34.))*.65+vnoise3(vOP*vec3(120.,64.,70.))*.35; float near=smoothstep(3.,.8,distance(uCam,vWP)), fold=smoothstep(.62,.30,q), under=smoothstep(.35,-.35,vON.y); vec3 w=vec3(vnoise3(vOP*46.),vnoise3(vOP*46.+19.),vnoise3(vOP*46.+43.))-.5; s.normal=normalize(s.normal+w*.30); s.albedo=uSeat*.71*mix(1.,.78+.4*g,near)*(1.-.55*fold)*(1.-.5*under); s.ao=(1.-.35*fold)*(1.-.45*under); s.roughness=.55+.12*g; s.sheen=.05; }'),
     thread: simple('thread', 'vec3(.36,.205,.110)*(.8+.4*vnoise3(vOP*900.))', '.8', 0, 's.sheen=.25;'), // waxed thread, a little lighter than the hide
     leatherBlack: simple('leatherBlack', 'vec3(.013)*(.8+.4*vnoise3(vOP*300.))', '.55', 0, 's.sheen=.1;'), alcantara: simple('alcantara', 'vec3(.012)*(.7+.6*vnoise3(vOP*500.))', '.95', 0, 's.sheen=.6;'),
     rubber: simple('rubber', 'vec3(.0135)', '.86', 0, 'float r=length(vOP.yz); s.albedo=mix(s.albedo,vec3(.046,.040,.033),smoothstep(.325,.347,r)*(.4+.4*vnoise3(vOP*33.))); /* the tread carries the dust of the lane */ float d=saturate(uDirt*1.25*(vnoise3(vOP*19.)*.6+vnoise3(vOP*63.)*.6)-.22); s.albedo=mix(s.albedo,vec3(.060,.047,.035),d*.55); s.roughness=mix(s.roughness,.97,d);'),
     caliper: mk('caliper', 'void surface(inout Surface s){ s.albedo=vec3(.082,.052,.034); s.metallic=.55; s.roughness=.36; s.ao=.75; s.clearcoat=.5; s.ccRough=.08; }', cc), disc: simple('disc', 'vec3(.105,.103,.10)*(.85+.3*vnoise(vec2(length(vOP.yz)*420.,1.)))', '.42', 1, 's.ao=.45;'),
-    skin: simple('skin', 'vec3(.40,.215,.135)*(.93+.14*vnoise3(vOP*60.))', '.52', 0, 's.trans=vec3(.02,.005,.002);'), cloth: simple('cloth', 'vec3(.075,.08,.09)*(.75+.5*vnoise3(vOP*vec3(520.,520.,520.)))', '.95', 0, 's.sheen=.5;'), hair: simple('hair', 'vec3(.012,.009,.008)*(.7+.6*vnoise3(vOP*vec3(260.,40.,260.)))', '.7', 0, 's.sheen=.4;'),
+    skin: simple('skin', 'vec3(.40,.215,.135)*(.93+.14*vnoise3(vOP*60.))', '.52', 0, 's.trans=vec3(.02,.005,.002);'), cloth: simple('cloth', 'vec3(.075,.08,.09)*(.75+.5*vnoise3(vOP*vec3(520.,520.,520.)))', '.95', 0, 's.sheen=.5;'), hair: simple('hair', 'uHair*(.7+.6*vnoise3(vOP*vec3(260.,40.,260.)))', '.7', 0, 's.sheen=.4;'),
+    driverCloth: simple('driverCloth', 'uCloth*(.8+.4*vnoise3(vOP*vec3(420.,420.,420.)))', '.95', 0, 's.sheen=.5;'),
+    driverTrousers: simple('driverTrousers', 'uTrousers*(.7+.6*vnoise3(vOP*500.))', '.95', 0, 's.sheen=.6;'),
     // Badge ground: deep indigo enamel under a thick clear glaze.
-    enamel: simple('enamel', 'vec3(.0065,.0115,.044)', '.38', 0, 's.clearcoat=1.; s.ccRough=.03; addDirt(s,vOP,vON,.5);', cc), wool: simple('wool', 'vec3(.40,.36,.285)*(.8+.4*vnoise3(vOP*vec3(420.,420.,420.)))', '.95', 0, 's.sheen=.5;'),
+    enamel: simple('enamel', 'vec3(.0065,.0115,.044)', '.38', 0, 's.clearcoat=1.; s.ccRough=.03; addDirt(s,vOP,vON,.5);', cc), wool: simple('wool', 'uCap*(.8+.4*vnoise3(vOP*vec3(420.,420.,420.)))', '.95', 0, 's.sheen=.5;'),
     plate: simple('plate', 'vec3(.31,.305,.275)', '.5', 0, 'addDirt(s,vOP,vON,.8);'), screen: simple('screen', 'vec3(.004)', '.08', 0, 's.emissive=vec3(.05,.08,.11);'),
   };
   return { M, u };

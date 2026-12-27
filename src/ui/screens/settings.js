@@ -7,9 +7,9 @@ import { slider, choice, hints } from '../widgets.js';
 const off = v => (v === 0 ? 'Off' : v + ' %');
 // Action, keyboard, gamepad, touch. This is the control scheme the game input follows.
 export const KEYS = [
-  ['Steer', 'A D, arrows', 'Left stick', 'Strip on the left'],
-  ['Throttle', 'W, up arrow', 'RT', 'Right pedal'],
-  ['Brake, reverse', 'S, down arrow', 'LT', 'Left pedal'],
+  ['Steer', 'Left, right arrows', 'Left stick', 'Strip on the left'],
+  ['Throttle', 'Up arrow', 'RT', 'Right pedal'],
+  ['Brake, reverse', 'Down arrow', 'LT', 'Left pedal'],
   ['Handbrake', 'Space', 'A', 'Lever'],
   ['Shift by hand', 'E up, Q down', 'RB up, LB down', 'Automatic'],
   ['Camera', 'C', 'Y', 'Camera button'],
@@ -69,6 +69,6 @@ export function settings(ctx, { from, tab = 0 } = {}) {
   return {
     el, first: body.querySelector('[data-f]') || heads[cur],
     tab: d => { open((cur + d + tabs.length) % tabs.length); (body.querySelector('[data-f]') || heads[cur]).focus({ preventScroll: true }); return true; },
-    back: () => (from === 'pause' ? ctx.go('pause') : ctx.go('menu', { focus: 4 })),
+    back: () => (from === 'pause' ? ctx.go('pause') : ctx.go('menu', { focus: 6 })),
   };
 }

@@ -9,7 +9,7 @@
  *   audio.setMaster(0..1)           slider positions, the loudness curve is applied inside
  *   audio.setMix({ engine, world, music, ui })   0..1 each, missing keys stay
  *   audio.update(dt, s)             every frame, also in menus if the forest should be heard. The object can be reused
- *   audio.oneShot(name, amount?)    shift impact gravelHit checkpoint finish medal uiMove uiSelect uiBack lantern shutter countdown go, plus ignition
+ *   audio.oneShot(name, amount?)    shift impact gravelHit checkpoint finish medal uiMove uiSelect uiBack lantern coin shutter countdown go, plus ignition
  *   audio.music.play(mood)          'menu' | 'roam' | 'night' | 'result'
  *   audio.music.stop()
  *   audio.state                     'off' | 'running' | 'suspended' | 'unavailable', audio.kind 'worklet' | 'script'
