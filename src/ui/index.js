@@ -1,5 +1,5 @@
 /**
- * KOMOREBI user interface. Plain DOM, CSS, SVG and canvas 2D on top of the game picture.
+ * Abby's Road Race user interface. Plain DOM, CSS, SVG and canvas 2D on top of the game picture.
  *
  *   const ui = createUI(root, { store, onAction })
  *

@@ -1,4 +1,4 @@
-# KOMOREBI: units, render core and interfaces
+# Abby's Road Race: units, render core and interfaces
 
 three.js 0.188 is only the WebGL 2 base, everything on top is made here.
 

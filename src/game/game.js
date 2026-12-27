@@ -18,7 +18,7 @@ const DRY = {}; // reused surface objects per type, so that rain can lower the g
 
 /** On a claude.ai page only the host may hand files to the player, everywhere else a link does it. */
 async function savePicture(blob) {
-  const filename = `komorebi-${Date.now()}.png`;
+  const filename = `abbys-road-race-${Date.now()}.png`;
   if (window.claude?.use) { const downloads = await window.claude.use('downloads'); if (!downloads) throw new Error('no downloads here'); return downloads.save({ filename, data: blob }); }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
 }

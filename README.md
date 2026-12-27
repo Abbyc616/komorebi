@@ -1,10 +1,10 @@
-# KOMOREBI
+# Abby's Road Race
 
 A photoreal driving game in a Japanese forest that runs in the browser. Every mesh, texture, shader and sound is made in code, no downloaded models, images or audio.
 
 ![The car on a dirt lane between cedars](docs/media/hero.jpg)
 
-*Komorebi* (木漏れ日) is the light that falls through leaves.
+*Komorebi* (木漏れ日) is the light that falls through leaves — the theme of the forest you drive through.
 
 The pictures here come from the trailer. It was rendered offline in 4K with the engine of the game, so the game itself looks simpler while you drive.
 
@@ -12,7 +12,7 @@ The pictures here come from the trailer. It was rendered offline in 4K with the 
 
 ## Play
 
-Download `KOMOREBI.html` from the [latest release](https://github.com/Leonxlnx/komorebi/releases/latest) and open it with a double click. It is one file with no server and no network. It needs WebGL 2, so a current Chrome, Edge or Firefox, and a real graphics card helps a lot.
+Play in the browser at [abbyc616.github.io/komorebi](https://abbyc616.github.io/komorebi/), or download `ABBYS-ROAD-RACE.html` from the [latest release](https://github.com/Leonxlnx/komorebi/releases/latest) and open it with a double click. It is one file with no server and no network. It needs WebGL 2, so a current Chrome, Edge or Firefox, and a real graphics card helps a lot.
 
 | Key | Action |
 |---|---|
@@ -69,7 +69,7 @@ three.js is only the base for WebGL 2. On top of it sits an own renderer: shadow
 ```
 npm install
 npm run dev      # http://localhost:5175
-npm run build    # writes KOMOREBI.html
+npm run build    # writes ABBYS-ROAD-RACE.html
 ```
 
 The first build grows the landscape and takes a minute or two. Node 20 or newer.

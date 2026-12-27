@@ -19,22 +19,33 @@ const GLYPHS = {
   E: { w: 66, d: 'M0 0H66V21H25V39.5H60V60.5H25V79H66V100H0Z' },
   B: { w: 82, d: 'M0 0H48A27 27 0 0 1 66 47A28 28 0 0 1 54 100H0Z' + leafPath(41, 27, 30, 6.5, TILT) + leafPath(44, 73, 34, 7.5, TILT) },
   I: { w: 25, d: 'M0 0H25V100H0Z' },
+  A: { w: 88, d: 'M0 100 34 0H54L88 100H63L56 80H32L25 100Z' + leafPath(44, 50, 24, 5, TILT) },
+  Y: { w: 84, d: 'M0 0H26L42 42 58 0H84L55 62V100H29V62Z' },
+  S: { w: 80, d: 'M0 0H80V24H26V36H80V100H0V76H54V64H0Z' },
+  D: { w: 92, d: 'M0 0H44A50 50 0 0 1 44 100H0Z' + leafPath(46, 50, 62, 13, TILT) },
+  C: { w: 98, d: 'M88.3 17.9A50 50 0 1 0 88.3 82.1L69.9 66.7A26 26 0 1 1 69.9 33.3Z' },
+  "'": { w: 18, d: 'M0 0H18V34L9 46 0 34Z' },
 };
-const KERN = { KO: 2, OM: 13, MO: 13, OR: 13, RE: 9, EB: 14, BI: 13 };
+const KERN = { KO: 2, OM: 13, MO: 13, OR: 13, RE: 9, EB: 14, BI: 13, AD: 8, DA: 10, OA: 8, AB: 6, BB: 10, BY: 8, RO: 6, AC: 8 };
 
 const svg = (w, h, body, cls = '', label = '') =>
   `<svg class="${cls}" viewBox="0 0 ${w} ${h}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} focusable="false">${body}</svg>`;
 
-/** Wordmark KOMOREBI. */
+/** Wordmark ABBY'S ROAD RACE, set on two lines in the same cut-leaf capitals. */
 export function wordmark(cls = 'wordmark') {
-  let x = 0, body = '';
-  const word = 'KOMOREBI';
-  for (let i = 0; i < word.length; i++) {
-    const g = GLYPHS[word[i]];
-    body += `<path fill-rule="evenodd" transform="translate(${x} 0)" d="${g.d}"/>`;
-    x += g.w + (KERN[word[i] + word[i + 1]] ?? 0);
+  const lines = ["ABBY'S", 'ROAD RACE'];
+  let y = 0, body = '', wide = 0;
+  for (const line of lines) {
+    let x = 0;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i], g = GLYPHS[ch];
+      if (!g) { x += 42; continue; }
+      body += `<path fill-rule="evenodd" transform="translate(${x} ${y})" d="${g.d}"/>`;
+      x += g.w + (KERN[ch + line[i + 1]] ?? 12);
+    }
+    wide = Math.max(wide, x); y += 122;
   }
-  return `<svg class="${cls}" viewBox="0 -3 ${x} 106" role="img" aria-label="Komorebi" focusable="false">${body}</svg>`;
+  return `<svg class="${cls}" viewBox="0 -3 ${wide} ${y + 3}" role="img" aria-label="Abby's Road Race" focusable="false">${body}</svg>`;
 }
 
 /** The O of the wordmark on its own, used as app mark. */

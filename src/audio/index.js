@@ -1,5 +1,5 @@
 /**
- * KOMOREBI sound. Everything is synthesised while playing, there is not a single recording.
+ * Abby's Road Race sound. Everything is synthesised while playing, there is not a single recording.
  *
  *   const audio = createAudio();
  *   audio.prepare()                 computes the reverb (about 100 ms). Happens by itself right after createAudio(), so create it behind the loading screen
