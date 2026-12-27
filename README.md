@@ -16,7 +16,7 @@ Download `KOMOREBI.html` from the [latest release](https://github.com/Leonxlnx/k
 
 | Key | Action |
 |---|---|
-| Arrows | Drive |
+| WASD or arrows | Drive |
 | Space | Handbrake |
 | C | Camera |
 | R | Back to the lane |

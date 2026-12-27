@@ -43,7 +43,7 @@ export function garage(ctx) {
     const status = h('span.status');
     const el = h('button.carpick', { type: 'button', role: 'radio', 'data-f': true, 'data-noh': true, 'data-group': 'car', 'data-id': c.id, 'aria-label': c.name, onclick: () => choose(c) },
       h('span.mark', { html: carMark(c.style) }), h('span.name', {}, c.name), h('span.type', {}, c.type), status);
-    el._car = c; el._status = status; el._focus = () => preview(c);
+    el._car = c; el._status = status; el._focus = () => { preview(c); ctx.emit('carPreview', { style: c.style }); };
     return el;
   });
   function drawCards() {
@@ -165,5 +165,7 @@ export function garage(ctx) {
       h('div.carlist', { role: 'radiogroup', 'aria-label': 'Cars' }, cards),
       h('div.shelves', {}, paint, h('div.side', {}, seats, rim, sparkle))),
     hints(['change', 'Choose'], ['ok', 'Select'], ['back', 'Done']));
-  return { el, first: cards.find(e => e._car.id === now.car) || cards[0], back: () => ctx.go('menu', { focus: 4 }) };
+  el.addEventListener('focusin', e => { if (!e.target.closest('.carlist')) ctx.emit('carPreview', { style: null }); });
+  return { el, first: cards.find(e => e._car.id === now.car) || cards[0], back: () => ctx.go('menu', { focus: 4 }),
+    dispose: () => ctx.emit('carPreview', { style: null }) };
 }

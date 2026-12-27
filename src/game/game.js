@@ -155,6 +155,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
     else if (name === 'restart') { if (g.kind === 'level' && g.level) play({ mode: 'level', level: g.level.id }); else play({ mode: g.kind, route: g.race?.route.id, conditions: g.cond }); } else if (name === 'reset') { resume(); resetCar(); }
     else if (name === 'quit') toMenu(p.to); else if (name === 'settings') applySettings();
     else if (name === 'garage') applyGarage(p); else if (name === 'car') applyCar(p.id);
+    else if (name === 'carPreview') car.setStyle(p.style || carBuild(g.carId).car.style);
     else if (name === 'profile') applyProfile(p);
     else if (name === 'conditions') { if (g.cond !== p.id) setConditions(p.id); }
     else if (name === 'photo') { if (p.open === true) openPhoto(); else if (p.open === false) { g.photo = null; Object.assign(cams.orbit, { roll: 0, fov: 44 }); engine.post.settings.dof = null; engine.post.settings.exposure = 1; ui.setScreen('pause', { mode: g.kind, name: g.race ? g.race.route.name : spot(), level: g.level?.id }); } else if (p.photo) { Object.assign(g.photo, p.photo); applyPhoto(); } }

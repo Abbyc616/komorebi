@@ -1,5 +1,5 @@
 // Keyboard, mouse, gamepad and touch merged into one input object. Digital steering is filtered by the vehicle itself.
-const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Space: 'hand', KeyE: 'gearUp', KeyQ: 'gearDown', KeyV: 'look' };
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'hand', KeyE: 'gearUp', KeyQ: 'gearDown', KeyV: 'look' };
 const EVENTS = { KeyC: 'camera', KeyR: 'reset', KeyL: 'lights', KeyF: 'photo', KeyH: 'hud', Escape: 'pause', KeyP: 'pause' };
 const PAD_EVENTS = { 3: 'camera', 8: 'photo', 9: 'pause', 13: 'lights', 12: 'reset' };
 const dead = (v, d = 0.12) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d));

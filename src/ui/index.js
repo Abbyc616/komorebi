@@ -55,6 +55,7 @@
  *   garage      { paint, rim, custom, sparkle, seat, changed }     live
  *   profile     { gender, hair, hairColor, outfit, changed }       live, apply it to the rendered driver
  *   car         { id }                      the selected car changed, apply it to the driven physics and picture
+ *   carPreview  { style }                   live aero/style preview while browsing the garage; null restores the chosen car
  *   conditions  { id }                      live preview of weather and light
  *   route       { id, preview: true }       a route has the focus
  *   photo       { open } | { hidden } | { key, value, photo } | { reset, photo }    on open: setScreen('photo', values), on close: setScreen('pause')
