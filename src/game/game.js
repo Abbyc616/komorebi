@@ -9,7 +9,7 @@ import { createRace, ghostPose } from './race.js';
 import { createDrift } from './drift.js';
 import { store } from './store.js';
 import { COIN_VALUE, LEVELS } from '../ui/data.js';
-import { RIMS, SEATS, medalFor, resolvePaint, sparkleScale } from '../ui/index.js';
+import { RIMS, SEATS, medalFor, resolvePaint, resolveProfile, sparkleScale } from '../ui/index.js';
 import { time, points } from '../ui/dom.js';
 import { t as tr } from '../ui/lang.js';
 
@@ -122,7 +122,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
   function nearestPose() { const r = layout.nearestRoad(st.pos[0], st.pos[2]); if (!r?.road) return home; const R = r.road, i = Math.max(0, Math.min(R.n - 1, Math.round(r.s / R.step))); const h = Math.atan2(R.tx[i], R.tz[i]), a = Math.abs(Math.atan2(Math.sin(h - heading()), Math.cos(h - heading()))); return { x: R.x[i], z: R.z[i], heading: a > Math.PI / 2 ? h + Math.PI : h }; }
 
   function toMenu(to = 'menu') { return cut(async () => { g.mode = 'menu'; g.countdown = null; g.rev = 0; g.race = null; g.kind = null; g.level = null; levelGrip = 1; g.photo = null; g.paused = false; world.gates?.hide(); if (world.coins) world.coins.mesh.visible = false; ghostCar && (ghostCar.root.visible = false); engine.post.settings.dof = null; engine.post.settings.exposure = 1; atHome(to); input.enable(false); audio.oneShot('uiBack'); g.music('menu'); }); }
-  const CAMS = { title: { yaw: 1.30, pitch: 0.44, dist: 9.4, fov: 42, shift: 0.1, auto: 0.006 }, menu: { yaw: 0.72, pitch: 0.075, dist: 5.6, fov: 44, shift: -1.15, auto: 0.02 }, garage: { yaw: 0.95, pitch: 0.12, dist: 5.4, fov: 42, shift: -0.95, auto: 0.09 }, routes: { yaw: 2.3, pitch: 0.16, dist: 7.4, fov: 44, shift: -1.2, auto: 0.02 }, levels: { yaw: 2.3, pitch: 0.16, dist: 7.4, fov: 44, shift: -1.2, auto: 0.02 }, conditions: { yaw: 2.75, pitch: 0.12, dist: 7.8, fov: 48, shift: -1.0, auto: 0.02 }, settings: { yaw: 0.72, pitch: 0.075, dist: 5.6, fov: 44, shift: -1.15, auto: 0.02 } };
+  const CAMS = { title: { yaw: 1.30, pitch: 0.44, dist: 9.4, fov: 42, shift: 0.1, auto: 0.006 }, menu: { yaw: 0.72, pitch: 0.075, dist: 5.6, fov: 44, shift: -1.15, auto: 0.02 }, garage: { yaw: 0.95, pitch: 0.12, dist: 5.4, fov: 42, shift: -0.95, auto: 0.09 }, profile: { yaw: 1.32, pitch: 0.24, dist: 3.6, fov: 42, shift: -0.45, auto: 0.03 }, routes: { yaw: 2.3, pitch: 0.16, dist: 7.4, fov: 44, shift: -1.2, auto: 0.02 }, levels: { yaw: 2.3, pitch: 0.16, dist: 7.4, fov: 44, shift: -1.2, auto: 0.02 }, conditions: { yaw: 2.75, pitch: 0.12, dist: 7.8, fov: 48, shift: -1.0, auto: 0.02 }, settings: { yaw: 0.72, pitch: 0.075, dist: 5.6, fov: 44, shift: -1.15, auto: 0.02 } };
   function menuCam(name, smooth = false) { const c = CAMS[name]; if (!c) return; if (smooth) g.camTo = { ...c }; else { Object.assign(cams.orbit, c); g.camTo = null; } }
 
   /** The title shows the car on the wooden bridge with the waterfall behind it, the menu shows it at the start of the Cedar Lane. */
@@ -152,6 +152,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
     else if (name === 'restart') { if (g.kind === 'level' && g.level) play({ mode: 'level', level: g.level.id }); else play({ mode: g.kind, route: g.race?.route.id, conditions: g.cond }); } else if (name === 'reset') { resume(); resetCar(); }
     else if (name === 'quit') toMenu(p.to); else if (name === 'settings') applySettings();
     else if (name === 'garage') applyGarage(p); else if (name === 'car') applyCar(p.id);
+    else if (name === 'profile') applyProfile(p);
     else if (name === 'conditions') { if (g.cond !== p.id) setConditions(p.id); }
     else if (name === 'photo') { if (p.open === true) openPhoto(); else if (p.open === false) { g.photo = null; Object.assign(cams.orbit, { roll: 0, fov: 44 }); engine.post.settings.dof = null; engine.post.settings.exposure = 1; ui.setScreen('pause', { mode: g.kind, name: g.race ? g.race.route.name : spot(), level: g.level?.id }); } else if (p.photo) { Object.assign(g.photo, p.photo); applyPhoto(); } }
     else if (name === 'photoSave') savePhoto(); else if (name === 'camera') onKey('camera');
@@ -163,6 +164,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
     engine.post.settings.motionBlur = (s.motionBlur / 100) * 0.48; const help = { off: 0, none: 0, light: 0.75, strong: 1, full: 1 }[s.steerHelp] ?? 0.75; Object.assign(vehicle.aids, help ? { countersteer: help, stability: 0.5 + help * 0.5, traction: 1 } : { countersteer: 0.25, stability: 0.25, traction: 0.9 }); // "Off" keeps a rest of help, without any the car cannot be held with keys
   }
   function applyGarage(p) { const a = resolvePaint(p), r = RIMS.find(x => x.id === p.rim) || RIMS[0], seat = SEATS.find(x => x.id === p.seat) || SEATS[0]; car.setPaint(a); car.setSparkle(sparkleScale(p.sparkle)); car.setSeat(seat.srgb); car.setRim(r.srgb); engine.post.reset = false; }
+  function applyProfile(p) { car.setProfile(resolveProfile(p)); engine.post.reset = true; }
   function applyCar(id) {
     const b = carBuild(id); if (b.car.id === g.carId) return;
     const aids = { ...vehicle.aids };
@@ -231,5 +233,5 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   onBridge();
-  return { frame, onAction, vehicle, cams, input, state: g, play, toMenu, setConditions, applySettings, applyGarage, place, found };
+  return { frame, onAction, vehicle, cams, input, state: g, play, toMenu, setConditions, applySettings, applyGarage, applyProfile, place, found };
 }

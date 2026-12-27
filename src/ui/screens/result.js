@@ -58,7 +58,7 @@ export function levelResult(ctx, d = {}) {
   const facts = [['Time limit', time(d.limit)], ['Best', best == null ? 'None yet' : time(best)]];
   if (done && d.first && d.reward) facts.push(['Reward', t('{0} coins', points(d.reward))]);
   const body = h('dl.facts', {}, facts.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
-  const quit = to => () => { ctx.emit('quit', { to }); ctx.go(to, to === 'levels' ? { level: lv.id } : { focus: 3 }); };
+  const quit = to => () => { ctx.emit('quit', { to }); ctx.go(to, to === 'levels' ? { level: lv.id } : { focus: 0 }); };
   const actions = [];
   if (done && d.next) actions.push(entry('Next level', () => ctx.send('play', { mode: 'level', level: d.next })));
   actions.push(entry('Again', () => ctx.send('restart')), entry('Levels', quit('levels')), entry('Main menu', quit('menu')));
