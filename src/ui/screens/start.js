@@ -4,27 +4,27 @@ import { t } from '../lang.js';
 import { wordmark, ICONS } from '../brand.js';
 import { MODES, TIPS } from '../data.js';
 import { entry, hints } from '../widgets.js';
-import { createLeaves } from '../leaves.js';
+import { createSparkles } from '../sparkles.js';
 
 /** data: { progress, label, tip }. A label that ends like a sentence means that loading has stopped, it is then shown as a message. */
 export function loading(ctx, { progress = 0, label = '', tip } = {}) {
-  const canvas = h('canvas.leaves'), bar = h('i'), text = h('span', {}, label), num = h('span.num');
+  const canvas = h('canvas.sparkles'), bar = h('i'), text = h('span', {}, label), num = h('span.num');
   // The tip changes with every start without needing randomness.
   const tips = TIPS.filter(tip => !tip.keys || ctx.input() !== 'touch').map(tip => tip.text || tip), n = (ctx.store.get('starts') || 0) % tips.length;
   ctx.store.set('starts', n + 1);
   const track = h('div.bar', { role: 'progressbar', 'aria-label': 'Loading progress' }, bar);
   const box = h('div.load', {}, h('div.word', { html: wordmark() }), track, h('p.state', {}, text, num), h('p.tip', {}, tip || tips[n]));
   const el = h('section.screen.s-loading', { 'aria-label': 'Loading' }, canvas, box);
-  const leaves = createLeaves(canvas);
+  const sparkles = createSparkles(canvas);
   const set = (p, l) => {
     bar.style.transform = `scaleX(${p})`;
     num.textContent = Math.round(p * 100) + ' %';
     track.setAttribute('aria-valuenow', Math.round(p * 100));
     if (l != null) { text.textContent = t(l); box.classList.toggle('is-stopped', /[.!]$/.test(l)); }
-    leaves.set(p);
+    sparkles.set(p);
   };
   set(progress, label);
-  return { el, progress: set, jump: leaves.jump, dispose: leaves.destroy };
+  return { el, progress: set, jump: sparkles.jump, dispose: sparkles.destroy };
 }
 
 export function title(ctx) {
