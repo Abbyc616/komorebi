@@ -31,10 +31,12 @@ const KERN = { KO: 2, OM: 13, MO: 13, OR: 13, RE: 9, EB: 14, BI: 13, AD: 8, DA: 
 const svg = (w, h, body, cls = '', label = '') =>
   `<svg class="${cls}" viewBox="0 0 ${w} ${h}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} focusable="false">${body}</svg>`;
 
+const twinkle = (cx, cy, r) => `M${cx} ${cy - r}Q${cx + r * .2} ${cy - r * .2} ${cx + r} ${cy}Q${cx + r * .2} ${cy + r * .2} ${cx} ${cy + r}Q${cx - r * .2} ${cy + r * .2} ${cx - r} ${cy}Q${cx - r * .2} ${cy - r * .2} ${cx} ${cy - r}Z`;
+
 /** Wordmark ABBY'S ROAD RACE, set on two lines in the same cut-leaf capitals. */
 export function wordmark(cls = 'wordmark') {
   const lines = ["ABBY'S", 'ROAD RACE'];
-  let y = 0, body = '', wide = 0;
+  let y = 0, body = '', wide = 0, widths = [];
   for (const line of lines) {
     let x = 0;
     for (let i = 0; i < line.length; i++) {
@@ -43,9 +45,12 @@ export function wordmark(cls = 'wordmark') {
       body += `<path fill-rule="evenodd" transform="translate(${x} ${y})" d="${g.d}"/>`;
       x += g.w + (KERN[ch + line[i + 1]] ?? 12);
     }
-    wide = Math.max(wide, x); y += 122;
+    widths.push(x); wide = Math.max(wide, x); y += 122;
   }
-  return `<svg class="${cls}" viewBox="0 -3 ${wide} ${y + 3}" role="img" aria-label="Abby's Road Race" focusable="false">${body}</svg>`;
+  body += `<path class="twinkle" d="${twinkle(widths[0] + 34, 22, 22)}"/>`;
+  body += `<path class="twinkle" d="${twinkle(widths[0] + 74, 68, 12)}"/>`;
+  body += `<path class="twinkle" d="${twinkle(wide - 26, 112, 14)}"/>`;
+  return `<svg class="${cls}" viewBox="0 -3 ${wide + 16} ${y + 3}" role="img" aria-label="Abby's Road Race" focusable="false">${body}</svg>`;
 }
 
 /** The O of the wordmark on its own, used as app mark. */
@@ -81,6 +86,8 @@ export const ICONS = {
   rotate: line('M3.5 6.5H12V22H3.5ZM6.5 19.5H9M11 2.5H13.5A6 6 0 0 1 19.5 8.5V13M16.5 10.5 19.5 13.5 22.5 10.5'),
   reset: line('M5 12A7 7 0 1 0 8 6.3M8 2.5V6.7H12.2'),
   coin: line('M12 3.5A8.5 8.5 0 1 0 12 20.5A8.5 8.5 0 1 0 12 3.5', '<path d="M12 7.2V16.8M9.4 9.6C10.4 8.3 13.6 8.3 14.6 9.6M9.4 14.4C10.4 15.7 13.6 15.7 14.6 14.4"/>'),
+  sparkle: line('M12 2 13.8 9.2 21 11 13.8 12.8 12 20 10.2 12.8 3 11 10.2 9.2Z', '<circle cx="19" cy="4.5" r="1.2"/><circle cx="5" cy="18.5" r="1"/>'),
+  heart: line('M12 20.5 4.8 13.7A4.7 4.7 0 0 1 12 7.6A4.7 4.7 0 0 1 19.2 13.7Z'),
 };
 
 /** Side silhouettes for the car types in the garage. */
