@@ -150,10 +150,10 @@ export const LEVELS = [
 
 /** Cars in the garage. The starter numbers match src/game/vehicle/params.js and src/assets/car/spec.js. */
 export const CARS = [
-  { id: 'v12', name: 'Hayate V12', price: 0, text: 'The original. A singing V12 and a chassis you can lean on.', specs: [['Power', '740 hp'], ['Torque', '672 Nm'], ['Weight', '1,460 kg']], tune: { torque: 1, mass: 1460, downforce: 1, grip: 1, brakes: 1, final: 1 } },
-  { id: 'v12s', name: 'Hayate V12 S', price: 120, text: 'Lighter, sharper, more boost. Coils and brakes to match.', specs: [['Power', '800 hp'], ['Torque', '732 Nm'], ['Weight', '1,410 kg']], tune: { torque: 1.09, mass: 1410, downforce: 1.05, grip: 1.01, brakes: 1.05, final: 1 } },
-  { id: 'gt', name: 'Hayate GT', price: 300, text: 'Built for the long ridge. More downforce and a wider power band.', specs: [['Power', '880 hp'], ['Torque', '806 Nm'], ['Weight', '1,350 kg']], tune: { torque: 1.20, mass: 1350, downforce: 1.15, grip: 1.03, brakes: 1.10, final: 0.97 } },
-  { id: 'rs', name: 'Hayate RS', price: 600, text: 'The quickest Hayate. Light, loud and hungry for the red line.', specs: [['Power', '990 hp'], ['Torque', '900 Nm'], ['Weight', '1,280 kg']], tune: { torque: 1.34, mass: 1280, downforce: 1.28, grip: 1.05, brakes: 1.15, final: 0.94 } },
+  { id: 'v12', name: 'Hayate V12', type: 'Coupe', style: 'coupe', price: 0, text: 'The original. A singing V12 and a chassis you can lean on.', specs: [['Power', '740 hp'], ['Torque', '672 Nm'], ['Weight', '1,460 kg']], tune: { torque: 1, mass: 1460, downforce: 1, grip: 1, brakes: 1, final: 1 } },
+  { id: 'v12s', name: 'Hayate V12 S', type: 'Sport', style: 'sport', price: 120, text: 'Lighter, sharper, more boost. Coils and brakes to match.', specs: [['Power', '800 hp'], ['Torque', '732 Nm'], ['Weight', '1,410 kg']], tune: { torque: 1.09, mass: 1410, downforce: 1.05, grip: 1.01, brakes: 1.05, final: 1 } },
+  { id: 'gt', name: 'Hayate GT', type: 'Endurance GT', style: 'gt', price: 300, text: 'Built for the long ridge. More downforce and a wider power band.', specs: [['Power', '880 hp'], ['Torque', '806 Nm'], ['Weight', '1,350 kg']], tune: { torque: 1.20, mass: 1350, downforce: 1.15, grip: 1.03, brakes: 1.10, final: 0.97 } },
+  { id: 'rs', name: 'Hayate RS', type: 'Track RS', style: 'rs', price: 600, text: 'The quickest Hayate. Light, loud and hungry for the red line.', specs: [['Power', '990 hp'], ['Torque', '900 Nm'], ['Weight', '1,280 kg']], tune: { torque: 1.34, mass: 1280, downforce: 1.28, grip: 1.05, brakes: 1.15, final: 0.94 } },
 ];
 export const MODEL = CARS[0];
 

@@ -14,6 +14,7 @@ import { G } from '../core/globals.js';
 import { rng } from '../core/rng.js';
 import { AirLife } from './fx/air.js';
 import { CarShape } from './fx/carshape.js';
+import { Confetti } from './fx/confetti.js';
 import { v } from './fx/common.js';
 import { Exhaust, findPipes } from './fx/exhaust.js';
 import { Grains } from './fx/grains.js';
@@ -48,7 +49,7 @@ export function createFx(engine, layout, { pipes = PIPES } = {}) {
   const carMat = v(new THREE.Matrix4());
 
   const leaves = new Leaves(engine, map), sim = leaves.sim, tracks = new Tracks(engine), rain = new Rain(engine, late, { size: shape.size, map: shape.map, matrix: carMat }), air = new AirLife(late, map), mist = new Mist(late, map);
-  const dust = new Puffs(late, puffs, 600), clods = new Grains(engine, { name: 'clods', count: 280, fine: false }), crumbs = new Grains(engine, { name: 'crumbs', count: 780, fine: true }), exhaust = new Exhaust(late, carMat, pipes);
+  const dust = new Puffs(late, puffs, 600), clods = new Grains(engine, { name: 'clods', count: 280, fine: false }), crumbs = new Grains(engine, { name: 'crumbs', count: 780, fine: true }), exhaust = new Exhaust(late, carMat, pipes), confetti = new Confetti(engine);
   const wheels = new WheelFx(CAR), out = { puffs: dust, clods, crumbs, wheelP: sim.u.uWheelP.value, wheelV: sim.u.uWheelV.value };
   sim.u.uCarMat = carMat; sim.u.uCarSize = shape.size; sim.u.tCar = shape.map;
   engine.rippleTex = rain.ripples; engine.rain = rain.amount;
@@ -81,24 +82,24 @@ export function createFx(engine, layout, { pipes = PIPES } = {}) {
         if (dt > 0) { tracks.update(dt, s.pos[0], s.pos[2], s.wheels, wheels.half); exhaust.update(dt, now, s, r); vapour(dt, now, s); }
       }
       if (dt > 0) { sim.u.uNow.value = now; sim.step(dt); rain.update(now); }
-      const pixel = 2 * Math.tan(camera.fov * Math.PI / 360) / engine.h; dust.update(now); clods.update(now, pixel); crumbs.update(now, pixel);
+      const pixel = 2 * Math.tan(camera.fov * Math.PI / 360) / engine.h; dust.update(now); clods.update(now, pixel); crumbs.update(now, pixel); confetti.update(now);
     },
     setWeather(name) {
       look = WEATHER[name] || WEATHER.bedeckt; rain.show(look.rain); air.show(look); mist.show(look.mist); sim.u.uFall.value = look.fall; leaves.draw(look.rain ? WET_LEAVES : DRY_LEAVES);
     },
     setCar(object) { object.updateMatrixWorld(true); shape.capture(object); const ends = findPipes(object); if (ends) exhaust.setPipes(ends); },
     setPipes(list) { exhaust.setPipes(list); },
-    reset() { sim.reset(); tracks.clear(); wheels.reset(); for (const p of [dust, clods, crumbs]) p.ring.clear(); late.reset(); },
+    reset() { sim.reset(); tracks.clear(); wheels.reset(); for (const p of [dust, clods, crumbs]) p.ring.clear(); confetti.clear(); late.reset(); },
     /** Triangles sent to the main pass right now, per system. */
     stats() {
       const n = m => (m.visible ? m.geometry.index ? m.geometry.index.count / 3 * m.geometry.instanceCount : m.geometry.attributes.position.count / 3 * m.geometry.instanceCount : 0);
-      return { leaves: n(leaves.mesh), clods: n(clods.mesh), crumbs: n(crumbs.mesh), puffs: n(dust.mesh), rain: n(rain.drops), splashes: n(rain.splashes), mist: n(mist.mesh), specks: n(air.specks), flames: n(exhaust.mesh) };
+      return { leaves: n(leaves.mesh), clods: n(clods.mesh), crumbs: n(crumbs.mesh), puffs: n(dust.mesh), rain: n(rain.drops), splashes: n(rain.splashes), mist: n(mist.mesh), specks: n(air.specks), flames: n(exhaust.mesh), confetti: n(confetti.mesh) };
     },
     dispose() {
       const own = [leaves.mesh, clods.mesh, crumbs.mesh]; for (const m of own) m.removeFromParent(); engine.meshes = engine.meshes.filter(m => !own.includes(m)); if (engine.late === late) engine.late = null;
-      for (const x of [leaves, clods, crumbs, rain, tracks, shape, map, puffs, late]) x.dispose();
+      for (const x of [leaves, clods, crumbs, rain, tracks, shape, map, puffs, late, confetti]) x.dispose();
     },
-    leaves, tracks, dust, exhaust,
+    leaves, tracks, dust, exhaust, confetti,
   };
   fx.setWeather('bedeckt'); late.warm();
   return fx;

@@ -71,3 +71,12 @@ export const ICONS = {
   reset: line('M5 12A7 7 0 1 0 8 6.3M8 2.5V6.7H12.2'),
   coin: line('M12 3.5A8.5 8.5 0 1 0 12 20.5A8.5 8.5 0 1 0 12 3.5', '<path d="M12 7.2V16.8M9.4 9.6C10.4 8.3 13.6 8.3 14.6 9.6M9.4 14.4C10.4 15.7 13.6 15.7 14.6 14.4"/>'),
 };
+
+/** Side silhouettes for the car types in the garage. */
+export const carMark = style => {
+  const aero = style === 'rs' ? '<path d="M76 6H98M82 6V16M96 6V15M88 19 98 16M5 28H99"/>'
+    : style === 'gt' ? '<path d="M80 8H97M85 8V16M95 8V15M5 28H98"/>'
+    : style === 'sport' ? '<path d="M88 15 97 12M6 28H98"/>'
+    : '';
+  return `<svg viewBox="0 0 100 36" aria-hidden="true" focusable="false"><path d="M7 25 13 19 34 16 48 10 69 10 84 16 95 18 95 25Z"/>${aero}<circle cx="27" cy="26" r="5"/><circle cx="76" cy="26" r="5"/></svg>`;
+};

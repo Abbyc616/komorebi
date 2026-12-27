@@ -26,6 +26,34 @@ export function createCar(engine, set) {
   let steer = null; if (set.steeringWheel) { steer = new THREE.Group(); steer.position.set(...set.steeringWheel.pivot); attach(steer, set.steeringWheel.parts); steer.userData.axis = new THREE.Vector3(...set.steeringWheel.axis).normalize(); body.add(steer); }
   const wheels = set.wheels.map(w => { const hub = new THREE.Group(), spin = new THREE.Group(); hub.position.set(...w.position); hub.add(spin); attach(spin, w.spin); attach(hub, w.fixed); root.add(hub); return { hub, spin, rest: hub.position.clone(), was: new THREE.Matrix4(), angle: 0 }; });
   const rig = set.driver?.some(p => p.name === 'driver-pullover') ? createDriverRig(set.driver) : null; let look = 0, turn = 0, odd = false;
+  // Body styles: aero pieces and a small stance drop give each garage car its own silhouette.
+  const STANCE = { coupe: 0, sport: -0.022, gt: -0.038, rs: -0.052 };
+  const aero = [];
+  const box = (w, h, d, x, y, z, rx = 0, rz = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz);
+    return g.translate(x, y, z);
+  };
+  const kit = (styles, name, geometry, material = 'carbon') => {
+    const m = add(body, material, geometry); m.name = name;
+    m.userData.alone = true; m.userData.styles = styles; m.visible = false; aero.push(m);
+  };
+  const sport = ['sport', 'gt', 'rs'], winged = ['gt', 'rs'];
+  kit(sport, 'aero-splitter', box(1.66, 0.025, 0.30, 0, 0.112, 2.42));
+  kit(sport, 'aero-skirt-l', box(0.085, 0.035, 1.92, 0.925, 0.125, -0.05));
+  kit(sport, 'aero-skirt-r', box(0.085, 0.035, 1.92, -0.925, 0.125, -0.05));
+  kit(['sport'], 'aero-lip', box(1.48, 0.032, 0.15, 0, 0.838, -2.28, -0.16), 'paint');
+  kit(winged, 'aero-wing-gt', box(1.66, 0.032, 0.28, 0, 1.16, -2.16, -0.11));
+  kit(winged, 'aero-strut-l', box(0.028, 0.33, 0.11, 0.52, 0.99, -2.12));
+  kit(winged, 'aero-strut-r', box(0.028, 0.33, 0.11, -0.52, 0.99, -2.12));
+  kit(winged, 'aero-end-l', box(0.02, 0.18, 0.32, 0.83, 1.16, -2.16));
+  kit(winged, 'aero-end-r', box(0.02, 0.18, 0.32, -0.83, 1.16, -2.16));
+  kit(winged, 'aero-diffuser', box(1.34, 0.10, 0.20, 0, 0.20, -2.30), 'blackPlastic');
+  kit(['rs'], 'aero-wing-rs', box(1.82, 0.036, 0.33, 0, 1.30, -2.19, -0.14));
+  kit(['rs'], 'aero-end-rs-l', box(0.02, 0.23, 0.36, 0.91, 1.29, -2.19));
+  kit(['rs'], 'aero-end-rs-r', box(0.02, 0.23, 0.36, -0.91, 1.29, -2.19));
+  kit(['rs'], 'aero-canard-l', box(0.13, 0.018, 0.22, 0.92, 0.30, 1.92, 0, 0.22));
+  kit(['rs'], 'aero-canard-r', box(0.13, 0.018, 0.22, -0.92, 0.30, 1.92, 0, -0.22));
   // Depth and shadow only need the shape, so everything that moves together is drawn there in one go instead of once per material.
   const own = new Set(['lightWhite', 'lightRed', 'lightRedOff', 'glass', 'lens']);
   for (const p of [body, driver, steer, ...wheels.flatMap(w => [w.hub, w.spin])]) {
@@ -66,6 +94,12 @@ export function createCar(engine, set) {
     setSparkle(v) { u.uSparkle.value = Math.max(0, +v || 0); },
     setSeat(srgb) { u.uSeat.value.set(srgb); },
     setRim(srgb) { u.uRim.value.set(srgb); },
+    /** Switches the aero kit and stance to the chosen car type. */
+    setStyle(style) {
+      body.position.y = STANCE[style] ?? 0;
+      for (const m of aero) m.visible = !!m.userData.styles?.includes(style);
+      engine.post.reset = true;
+    },
     /** Shows the chosen driver parts and paints cloth, trousers, hair and cap. */
     setProfile(p) {
       const female = p.gender === 'female', cloth = female ? 'driver-cloth-f' : 'driver-pullover', skin = female ? 'head-skin-f' : 'head-skin', belt = female ? '-f' : '';

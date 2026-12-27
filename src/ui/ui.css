@@ -195,7 +195,10 @@
 .s-sparkle .choice button { padding: .35rem 0; font-size: 1.125rem; }
 .carlist { display: flex; gap: 2.25rem; }
 .carpick { position: relative; flex: 0 1 13.5rem; min-width: 0; padding: .55rem 0 .7rem; color: var(--soft); transition: color .14s; }
+.carpick .mark { display: block; width: 5.5rem; height: 2rem; margin-bottom: .35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; opacity: .75; }
+.carpick[aria-checked=true] .mark { opacity: 1; }
 .carpick .name { display: block; overflow: hidden; font-size: 1.25rem; font-weight: 300; white-space: nowrap; text-overflow: ellipsis; }
+.carpick .type { display: block; margin-top: .1rem; font-size: .9375rem; color: var(--soft); }
 .carpick .status { display: block; margin-top: .22rem; font-size: 1rem; color: var(--faint); }
 .carpick::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--paper); transform: scaleX(0); transform-origin: 0 50%; transition: transform .16s var(--ease), background .14s; }
 .carpick[aria-checked=true] { color: var(--paper); }
@@ -594,6 +597,7 @@
 /* Short windows and landscape phones: the garage keeps its controls above the header text. */
 @media (max-height: 700px) {
   .side { gap: .75rem; }
+  .carpick .mark { height: 1.3rem; margin-bottom: .15rem; }
   .s-garage .pick, .s-profile .pick { margin-bottom: .65rem; }
   .s-sparkle .pick { margin-bottom: .35rem; }
   .s-sparkle .choice button { padding: .25rem 0; }
@@ -605,7 +609,7 @@
 
 /* Landscape phones: the garage header keeps only the car name and its line. */
 @media (max-height: 480px) {
-  .s-garage .facts { display: none; }
+  .s-garage .facts, .carpick .mark, .carpick .type { display: none; }
   .s-garage .dock { gap: .75rem; }
 }
 

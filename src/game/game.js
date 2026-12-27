@@ -33,6 +33,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
     collide: layout.collide,
   };
   const savedCar = ui.garage?.().car ?? store.get('garage')?.car, firstBuild = carBuild(savedCar);
+  car.setStyle(firstBuild.car.style);
   let drv = createVehicle({ spec: firstBuild.spec, tune: firstBuild.tune, world: physWorld });
   // Stable handles: the game, dev scripts and the car renderer keep pointing at these across a car change.
   const st = drv.state, vehicle = {
@@ -76,7 +77,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
     const lv = mode === 'level' ? LEVELS.find(l => l.id === level) || LEVELS[0] : null;
     if (lv) { route = lv.route; conditions = lv.conditions; }
     await cut(async () => {
-      setConditions(conditions || g.cond); levelGrip = lv?.grip ?? 1; ghostCar && (ghostCar.root.visible = false); g.drift.reset(); world.coins?.reset(); if (world.coins) world.coins.mesh.visible = true; g.race = null; g.countdown = null; g.hudOff = false; g.missed = 0; g.kind = mode; g.level = lv; g.sections = [];
+      setConditions(conditions || g.cond); levelGrip = lv?.grip ?? 1; ghostCar && (ghostCar.root.visible = false); g.drift.reset(); fx?.confetti?.clear(); world.coins?.reset(); if (world.coins) world.coins.mesh.visible = true; g.race = null; g.countdown = null; g.hudOff = false; g.missed = 0; g.kind = mode; g.level = lv; g.sections = [];
       if (mode === 'free') { place(world.freeStart || home); world.gates?.hide(); }
       else { const R = layout.routes.find(r => r.id === route) || layout.routes[0]; g.race = createRace(R, mode === 'time' ? store.get('ghost:' + R.id) : null); place(R.start); g.countdown = 3.4; world.gates?.show(R); route = R.id; }
       cams.set(g.view || 'chase'); g.mode = 'drive'; g.paused = false; ui.showHud(mode, hudData()); input.enable(true); g.lastCount = 4; g.rev = 0; g.music('drive');
@@ -86,6 +87,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
 
   function finish() {
     if (g.kind === 'level') return levelDone(g.race.time <= g.level.time);
+    fx?.confetti?.burst(st);
     const R = g.race.route, all = bests(), old = all[R.id] || {}; g.mode = 'result'; input.enable(false); g.resultT = 0; audio.oneShot('finish'); cams.orbit.yaw = Math.atan2(cams.camera.position.x - st.pos[0], cams.camera.position.z - st.pos[2]); Object.assign(cams.orbit, { pitch: 0.16, dist: 6.2, auto: 0.12, shift: -1.1, roll: 0, lift: 0 }); g.camTo = null;
     const medals = world.medals[R.id];
     if (g.kind === 'time') {
@@ -106,6 +108,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
     g.mode = 'result'; g.race.running = false; input.enable(false); g.resultT = 0;
     audio.oneShot(completed ? 'finish' : 'uiBack');
     cams.orbit.yaw = Math.atan2(cams.camera.position.x - st.pos[0], cams.camera.position.z - st.pos[2]); Object.assign(cams.orbit, { pitch: 0.16, dist: 6.2, auto: 0.12, shift: -1.1, roll: 0, lift: 0 }); g.camTo = null;
+    if (completed) fx?.confetti?.burst(st);
     const info = completed ? ui.completeLevel?.(lv.id, t) || { first: false, improved: false, reward: 0, best: t, next: null, unlockedNext: null } : null;
     if (info?.first) setTimeout(() => audio.oneShot('medal'), 1700);
     const best = info?.best ?? ui.levels?.().best?.[lv.id] ?? null;
@@ -168,6 +171,7 @@ export function createGame({ engine, world, car, ghostCar, audio, ui, fx, canvas
   function applyCar(id) {
     const b = carBuild(id); if (b.car.id === g.carId) return;
     const aids = { ...vehicle.aids };
+    car.setStyle(b.car.style);
     drv = createVehicle({ spec: b.spec, tune: b.tune, world: physWorld, state: st });
     Object.assign(vehicle.aids, aids);
     g.carId = b.car.id;

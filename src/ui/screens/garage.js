@@ -1,7 +1,7 @@
 // Garage: cars to buy and choose, paint and rim colours. Every step is applied to the live car at once.
 import { h, icon, points } from '../dom.js';
 import { t } from '../lang.js';
-import { hayate, ICONS } from '../brand.js';
+import { hayate, ICONS, carMark } from '../brand.js';
 import { PAINTS, RIMS, SEATS, CUSTOM_PAINT, SPARKLES, customPaint } from '../data.js';
 import { choice, slider, hints } from '../widgets.js';
 
@@ -41,7 +41,8 @@ export function garage(ctx) {
 
   const cards = cars.map(c => {
     const status = h('span.status');
-    const el = h('button.carpick', { type: 'button', role: 'radio', 'data-f': true, 'data-noh': true, 'data-group': 'car', 'data-id': c.id, 'aria-label': c.name, onclick: () => choose(c) }, h('span.name', {}, c.name), status);
+    const el = h('button.carpick', { type: 'button', role: 'radio', 'data-f': true, 'data-noh': true, 'data-group': 'car', 'data-id': c.id, 'aria-label': c.name, onclick: () => choose(c) },
+      h('span.mark', { html: carMark(c.style) }), h('span.name', {}, c.name), h('span.type', {}, c.type), status);
     el._car = c; el._status = status; el._focus = () => preview(c);
     return el;
   });
