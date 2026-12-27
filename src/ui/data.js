@@ -2,6 +2,9 @@
 // Colours are sRGB hex. `flake` is the tint of the metallic flakes, `metal` how strong they show (0..1).
 
 export const PAINTS = [
+  { id: 'ichigo', name: 'Strawberry Milk', text: 'Creamy pink, like a strawberry milkshake', srgb: '#f2a8bd', flake: '#fff1f6', metal: 0.38 },
+  { id: 'sakura', name: 'Sakura Pink', text: 'Soft blossom pink that glows in low light', srgb: '#d85a8c', flake: '#ffc2dc', metal: 0.35 },
+  { id: 'lavendel', name: 'Lavender Dream', text: 'Soft lilac with a dreamy shine', srgb: '#b49be6', flake: '#f4ecff', metal: 0.4 },
   { id: 'indigo', name: 'Indigo Blue', text: 'Deep dyed, like old workwear', srgb: '#1b2d4c', flake: '#5f82b8', metal: 0.5 },
   { id: 'tusche', name: 'Ink Black', text: 'Almost black, a cool grey in the light', srgb: '#101315', flake: '#4b5156', metal: 0.6 },
   { id: 'kiefer', name: 'Pine Green', text: 'Dark as the undergrowth after rain', srgb: '#1d3a2c', flake: '#6d9a72', metal: 0.5 },
@@ -10,12 +13,11 @@ export const PAINTS = [
   { id: 'ginkgo', name: 'Ginkgo Yellow', text: 'Autumn leaves in their best week', srgb: '#c4942a', flake: '#ffd77a', metal: 0.3 },
   { id: 'nebel', name: 'Mist Silver', text: 'Cool silver that takes on any mood', srgb: '#8d9595', flake: '#e4ecec', metal: 0.8 },
   { id: 'schnee', name: 'Snow White', text: 'Clear, with a fine pearl', srgb: '#dcdcd6', flake: '#ffffff', metal: 0.15 },
-  { id: 'sakura', name: 'Sakura Pink', text: 'Soft blossom pink that glows in low light', srgb: '#d85a8c', flake: '#ffc2dc', metal: 0.35 },
 ];
 
 /** Custom paint uses the player's own hex colour, stored as `garage.custom`. */
 export const CUSTOM_PAINT = 'custom';
-export const DEFAULT_CUSTOM = '#9b5de5';
+export const DEFAULT_CUSTOM = '#ff8fc8';
 
 /** Accepts #rgb or #rrggbb and returns lowercase #rrggbb, or null. */
 export function cleanHex(v) {
@@ -41,7 +43,7 @@ export function resolvePaint(garage) {
 
 /** Choice of metallic sparkle in the paint. The scale feeds uSparkle in src/assets/car/materials.js. */
 export const SPARKLES = [['off', 'Off'], ['subtle', 'Subtle'], ['medium', 'Medium'], ['strong', 'Strong']];
-export const DEFAULT_SPARKLE = 'medium';
+export const DEFAULT_SPARKLE = 'strong';
 const SPARKLE_SCALE = { off: 0, subtle: 0.45, medium: 1, strong: 1.8 };
 export const sparkleScale = id => SPARKLE_SCALE[id] ?? SPARKLE_SCALE[DEFAULT_SPARKLE];
 
@@ -53,8 +55,9 @@ export const SEATS = [
   { id: 'oxblood', name: 'Oxblood', text: 'Deep red, rich in low light', srgb: '#641c1c' },
   { id: 'midnight', name: 'Midnight Blue', text: 'Dark blue that catches the sky', srgb: '#1f324a' },
   { id: 'blush', name: 'Blush Pink', text: 'Soft pink to match a blossom paint', srgb: '#d996aa' },
+  { id: 'lilac', name: 'Lilac Mist', text: 'Pale lilac hide that makes the cabin feel like spring', srgb: '#c9b5de' },
 ];
-export const DEFAULT_SEAT = SEATS[0].id;
+export const DEFAULT_SEAT = 'blush';
 
 /** Driver appearance. `profile` stores these ids; resolveProfile adds the colours the car shader uses. */
 export const GENDERS = [['male', 'Man'], ['female', 'Woman']];
@@ -76,8 +79,9 @@ export const HAIR_COLORS = [
   { id: 'honey', name: 'Honey Blonde', text: 'Light and golden', srgb: '#c79a5b' },
   { id: 'silver', name: 'Moon Silver', text: 'Cool grey with a soft shine', srgb: '#b9b7b1' },
   { id: 'sakura', name: 'Sakura Pink', text: 'Blossom pink, bright against the green', srgb: '#d989a2' },
+  { id: 'lilac', name: 'Lilac Haze', text: 'Soft pastel purple with a springtime glow', srgb: '#bda5d8' },
 ];
-export const DEFAULT_HAIR_COLOR = HAIR_COLORS[0].id;
+export const DEFAULT_HAIR_COLOR = 'sakura';
 
 export const OUTFITS = [
   { id: 'canvas', name: 'Canvas Pullover', text: 'Ecru knit, charcoal trousers and a wool cap', cloth: '#aaa291', trousers: '#1d1d1d', cap: true, capColor: '#aaa291' },
@@ -85,8 +89,9 @@ export const OUTFITS = [
   { id: 'vermilion', name: 'Vermilion', text: 'Torii red knit and black trousers, cap left at home', cloth: '#b33722', trousers: '#1b1b1c', cap: false },
   { id: 'midnight', name: 'Midnight Blue', text: 'Deep blue knit with slate trousers, no cap', cloth: '#263a58', trousers: '#2a2d33', cap: false },
   { id: 'blossom', name: 'Blossom', text: 'Sakura pink knit with cream trousers, no cap', cloth: '#d47693', trousers: '#cfc2ac', cap: false },
+  { id: 'lavender', name: 'Lavender Cloud', text: 'Lilac knit, cream trousers and a soft blush cap', cloth: '#b9a3e3', trousers: '#f0e6df', cap: true, capColor: '#f2c4d8' },
 ];
-export const DEFAULT_OUTFIT = OUTFITS[0].id;
+export const DEFAULT_OUTFIT = 'blossom';
 
 /** Sanitizes a saved profile to known ids. */
 export function cleanProfile(profile) {
@@ -114,6 +119,7 @@ export const RIMS = [
   { id: 'schwarz', name: 'Black', srgb: '#111314' },
   { id: 'silber', name: 'Silver', srgb: '#b4b9bb' },
   { id: 'gold', name: 'Matte Gold', srgb: '#a98a4c' },
+  { id: 'rose', name: 'Rose Gold', srgb: '#e2a3ad' },
 ];
 
 export const CONDITIONS = [
@@ -183,6 +189,8 @@ export const TIPS = [
   { keys: true, text: 'Press F to stop time and take a photo.' },
   { keys: true, text: 'Press H to hide the display and see nothing but forest.' },
   'A drift chain continues if you are sideways again within three seconds.',
+  'Strawberry Milk paint, Blush Pink seats and Strong sparkle make every lap a little sweeter.',
+  'Sakura petals drift through the forest. Take a photo when the light falls just right.',
 ];
 
 export const PHOTO = { fov: 45, focus: 5, aperture: 2.8, exposure: 0, tilt: 0 };

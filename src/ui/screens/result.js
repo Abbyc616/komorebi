@@ -30,7 +30,8 @@ export function result(ctx, d = {}) {
     : h('table.sections', { class: (d.sections || []).some(s => s.delta != null) ? 'sections' : 'sections is-first' }, h('tbody', {}, (d.sections || []).map(section)));
 
   const el = h('section.screen.s-result', { 'aria-label': 'Result' },
-    h('header', {}, h('h1', {}, done ? fmt(value) : 'No result'), h('p.sub', {}, d.name || ''), h('p', { class: better ? 'news is-best' : 'news' }, news)),
+    h('header', {}, h('h1', {}, done ? fmt(value) : 'No result'), h('p.sub', {}, d.name || ''),
+      h('p', { class: better ? 'news is-best' : 'news' }, better ? icon(ICONS.sparkle, 'icon news-icon') : null, h('span', {}, news))),
     h('div.prize', {}, icon(medal(d.medal), 'coin'), h('p', {}, h('b', {}, d.medal ? MEDALS[d.medal] : 'No medal yet'), d.next && h('span', {}, t(drift ? '{0} from {1}' : '{0} up to {1}', t(MEDALS[d.next.medal]), fmt(d.next.value))))),
     body,
     h('nav.actions', {}, entry('Again', () => ctx.send('restart')), entry('Other route', quit('routes')), entry('Main menu', quit('menu'))),
@@ -62,8 +63,10 @@ export function levelResult(ctx, d = {}) {
   const actions = [];
   if (done && d.next) actions.push(entry('Next level', () => ctx.send('play', { mode: 'level', level: d.next })));
   actions.push(entry('Again', () => ctx.send('restart')), entry('Levels', quit('levels')), entry('Main menu', quit('menu')));
+  const fresh = done && (d.first || d.improved);
   const el = h('section.screen.s-result', { 'aria-label': 'Result' },
-    h('header', {}, h('h1', {}, heading), h('p.sub', {}, sub), h('p', { class: done && (d.first || d.improved) ? 'news is-best' : 'news' }, news)),
+    h('header', {}, h('h1', {}, heading), h('p.sub', {}, sub),
+      h('p', { class: fresh ? 'news is-best' : 'news' }, fresh ? icon(ICONS.sparkle, 'icon news-icon') : null, h('span', {}, news))),
     prize, body,
     h('nav.actions', {}, actions),
     hints(['ok', 'Select']));

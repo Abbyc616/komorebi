@@ -1,4 +1,4 @@
-// Paper confetti thrown from the car when it crosses the finish line. Flat tumbling squares on slow, drag-limited flights.
+// Pastel confetti thrown from the car when it crosses the finish line. Tumbling paper hearts and sparkles on slow, drag-limited flights.
 import * as THREE from 'three';
 import { applyMaterial, createMaterial } from '../../core/material.js';
 import { rng } from '../../core/rng.js';
@@ -19,15 +19,27 @@ void vertexObject(inout Vertex v){
   p.y=max(p.y,groundHeight(p.xz)+.02);
   vec3 ax=normalize(hash32(vec2(gC.z*97.,3.))-.5);
   mat3 M=spinMat(ax,gC.z*40.+age*(6.+18.*fract(gC.z*17.)));
-  v.pos=p+M*(v.pos*vec3(1.,.62,1.))*size; v.nrm=M*v.nrm; v.origin=p;
+  v.pos=p+M*(v.pos*vec3(1.,.86,1.))*size; v.nrm=M*v.nrm; v.origin=p;
+}`;
+
+// Two shapes share one quad: a plump heart and a four-point sparkle, selected by each piece's seed.
+const ALPHA = /* glsl */`
+float alphaAt(){
+  vec2 p=vUV*2.-1.;
+  if(fract(vConf.x*7.31)<.6){
+    p*=1.2; float a=dot(p,p)-1.;
+    return clamp(.5-(a*a*a-p.x*p.x*p.y*p.y*p.y)*18.,0.,1.);
+  }
+  vec2 q=abs(p)*1.12;
+  return clamp(.5-(pow(q.x,.55)+pow(q.y,.55)-1.)*7.,0.,1.);
 }`;
 
 const SURFACE = /* glsl */`
 void surface(inout Surface s){
   float k=floor(vConf.y*6.);
-  vec3 col=k<.5?vec3(.50,.045,.022):k<1.5?vec3(.75,.46,.06):k<2.5?vec3(.72,.22,.40)
-    :k<3.5?vec3(.04,.08,.28):k<4.5?vec3(.70,.68,.62):vec3(.05,.22,.12);
-  s.albedo=col; s.roughness=.55; s.sheen=.3; s.emissive=col*.12;
+  vec3 col=k<.5?vec3(1.,.38,.68):k<1.5?vec3(1.,.62,.48):k<2.5?vec3(.62,.45,.98)
+    :k<3.5?vec3(.42,.86,.68):k<4.5?vec3(1.,.82,.42):vec3(1.,.68,.82);
+  s.albedo=col; s.roughness=.5; s.sheen=.35; s.emissive=col*.18;
 }`;
 
 export class Confetti {
@@ -37,8 +49,8 @@ export class Confetti {
     for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
     if (base.index) g.setIndex(base.index);
     this.ring = new SpawnRing(g, 360, ['gA', 'gB', 'gC']);
-    this.material = createMaterial({ name: 'fx:confetti', side: 'double', probe: false, varyings: 'flat vec2 vConf;',
-      vertexDecl: 'in vec4 gA, gB, gC; float groundHeight(vec2 p);', vertex: VERTEX, surface: SURFACE });
+    this.material = createMaterial({ name: 'fx:confetti', side: 'double', probe: false, attrs: ['uv'], varyings: 'flat vec2 vConf;',
+      vertexDecl: 'in vec4 gA, gB, gC; float groundHeight(vec2 p);', vertex: VERTEX, alpha: ALPHA, surface: SURFACE });
     this.mesh = new THREE.Mesh(g, this.material.main); this.mesh.name = 'fx:confetti';
     this.mesh.frustumCulled = false; this.mesh.visible = false;
     applyMaterial(this.mesh, this.material, { probe: false, shadow: false }); engine.addMesh(this.mesh);
@@ -53,7 +65,7 @@ export class Confetti {
       const vx = left.x * spread + fwd.x * r.range(-1.5, 2.5) + s.vel[0] * 0.35 + r.range(-0.6, 0.6);
       const vy = r.range(2.8, 7.2);
       const vz = left.z * spread + fwd.z * r.range(-1.5, 2.5) + s.vel[2] * 0.35 + r.range(-0.6, 0.6);
-      const life = r.range(3.8, 6.2), size = r.range(0.055, 0.10), drag = r.range(0.9, 1.6), seed = r(), kind = Math.floor(r() * 6);
+      const life = r.range(3.8, 6.2), size = r.range(0.065, 0.115), drag = r.range(0.9, 1.6), seed = r(), kind = Math.floor(r() * 6);
       const o = this.ring.spawn(now + life), d = this.ring.data;
       d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = now;
       d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = life;

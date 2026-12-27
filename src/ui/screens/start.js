@@ -13,7 +13,8 @@ export function loading(ctx, { progress = 0, label = '', tip } = {}) {
   const tips = TIPS.filter(tip => !tip.keys || ctx.input() !== 'touch').map(tip => tip.text || tip), n = (ctx.store.get('starts') || 0) % tips.length;
   ctx.store.set('starts', n + 1);
   const track = h('div.bar', { role: 'progressbar', 'aria-label': 'Loading progress' }, bar);
-  const box = h('div.load', {}, h('div.word', { html: wordmark() }), track, h('p.state', {}, text, num), h('p.tip', {}, tip || tips[n]));
+  const box = h('div.load', {}, h('div.word', { html: wordmark() }), track, h('p.state', {}, text, num),
+    h('p.tip', {}, icon(ICONS.heart, 'icon tip-icon'), h('span', {}, tip || tips[n])));
   const el = h('section.screen.s-loading', { 'aria-label': 'Loading' }, canvas, box);
   const sparkles = createSparkles(canvas);
   const set = (p, l) => {
@@ -30,7 +31,7 @@ export function loading(ctx, { progress = 0, label = '', tip } = {}) {
 export function title(ctx) {
   const el = h('section.screen.s-title', { 'aria-label': 'Title' },
     h('div.word', { html: wordmark() }),
-    h('p.press', {}, h('span.no-touch', {}, 'Press any key'), h('span.for-touch', {}, 'Tap to start')));
+    h('p.press', {}, icon(ICONS.heart), h('span.no-touch', {}, 'Press any key'), h('span.for-touch', {}, 'Tap to start')));
   return { el, any: key => { if (key === 'Escape' || key === 'Tab') return false; ctx.emit('start'); ctx.go('menu'); return true; } };
 }
 

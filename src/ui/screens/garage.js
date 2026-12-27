@@ -139,7 +139,7 @@ export function garage(ctx) {
     return h('div.shelf', { role: 'radiogroup', 'aria-label': title }, h('p.pick', {}, h('span', {}, title), name, line), h('div.chips', { 'data-n': all.length }, chips));
   }
 
-  const paint = h('div.shelf', {},
+  const paint = h('div.shelf.s-paint', {},
     h('p.pick', {}, h('span', {}, 'Paint'), paintName, paintLine),
     h('div.chips', { role: 'radiogroup', 'aria-label': 'Paint', 'data-n': paintChips.length }, paintChips),
     mixer);

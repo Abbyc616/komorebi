@@ -189,7 +189,7 @@ export function createUI(root, { store, onAction = () => {} } = {}) {
       place.animate([{ opacity: 0, transform: 'translateX(-10px)', easing: 'ease-out' }, { opacity: 1, transform: 'none', offset: 0.06 }, { opacity: 1, transform: 'none', offset: 0.92 }, { opacity: 0, transform: 'none' }], { duration: 3600, fill: 'forwards' });
       return;
     }
-    const el = h('p.toast', {}, ic && ICONS[ic] ? icon(ICONS[ic]) : null, h('span', {}, text));
+    const el = h('p.toast', {}, icon(ic && ICONS[ic] ? ICONS[ic] : ICONS.sparkle), h('span', {}, text));
     feed.append(el);
     while (feed.children.length > 3) feed.firstChild.remove();
     el.animate([{ opacity: 0, transform: 'translateY(8px)', easing: 'ease-out' }, { opacity: 1, transform: 'none', offset: 0.06 }, { opacity: 1, transform: 'none', offset: 0.93 }, { opacity: 0, transform: 'none' }], { duration: 3200 }).finished.then(() => el.remove(), () => {});
